@@ -1,0 +1,59 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+dist/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+myenv/
+.pytest_cache/
+.mypy_cache/
+
+# Machine Learning models and large files
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+models/
+AI-Models/
+
+# Local databases
+data/db/
+mongodb-data/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Vector database persistence and uploads
+chroma_db/
+uploads/
+
+# Logs and temporary files
+logs/
+*.log
+temp/
+tmp/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Ollama model storage
+.ollama/
