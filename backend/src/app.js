@@ -1,0 +1,62 @@
+const express = require("express");
+const helmet = require("helmet");
+const cors = require("cors");
+const { rateLimit } = require("express-rate-limit");
+const config = require("./config/env");
+const notFound = require("./middleware/notFound");
+const errorHandler = require("./middleware/errorHandler");
+
+const app = express();
+
+// Explicitly disable Express signature header (defense-in-depth alongside Helmet)
+app.disable("x-powered-by");
+
+// Set security-related HTTP response headers
+app.use(helmet());
+
+// Configure CORS for the React/Vite development frontend with credentials enabled
+app.use(
+  cors({
+    origin: config.frontendUrl,
+    credentials: true,
+  })
+);
+
+// General API rate limiter scoped to /api/v1 (applied before body parsing to shed
+// abusive traffic early, and after CORS so browsers can read 429 responses properly)
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 100, // Max 100 requests per IP per window
+  standardHeaders: "draft-8", // Send standardized RateLimit headers
+  legacyHeaders: false, // Disable legacy X-RateLimit-* headers
+  message: {
+    success: false,
+    message: "Too many requests, please try again later.",
+    code: "RATE_LIMIT_EXCEEDED",
+  },
+});
+app.use("/api/v1", apiLimiter);
+
+// Parse JSON request bodies with a 10 KB limit
+app.use(express.json({ limit: "10kb" }));
+
+// Parse URL-encoded request bodies with the same 10 KB limit
+app.use(express.urlencoded({ extended: false, limit: "10kb" }));
+
+// Root status endpoint (uses the standard PantryAI response envelope)
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "PantryAI API is running",
+    data: {
+      service: "PantryAI API",
+      status: "ok",
+    },
+  });
+});
+
+// Handle unknown routes and centralize error responses (must be registered last)
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
