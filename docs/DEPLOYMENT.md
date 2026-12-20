@@ -1,8 +1,8 @@
-﻿# PantryAI — Deployment and Environment Guide
+# PantryAI — Deployment and Environment Guide
 
-**Document Version:** 2.1
-**Status:** Finalized MVP Environment & Deployment Plan
-**Date:** 2026-12-19
+**Document Version:** 2.2
+**Status:** Backend Core & Auth Implemented (Local MVP In Progress)
+**Date:** 2026-12-20
 
 ---
 
@@ -10,7 +10,7 @@
 
 PantryAI will initially be developed, profiled, and tested **locally on Windows** inside the target hardware budget (**16 GB RAM, NVIDIA RTX 3050 Laptop GPU with 4 GB VRAM**). Public deployment applies cleanly to the **non-AI MVP core** only and will be evaluated after Phase 7 testing.
 
-No application code, build setup, or deployed services exist yet.
+Backend core setup, MongoDB connection, authentication/session APIs (`backend/`), and automated unit/integration tests are implemented. Frontend and feature modules are pending.
 
 ## 2. Development Environment & Planned Runtime Pins
 
@@ -45,25 +45,22 @@ Planned `.env.example` templates (no real secrets committed):
 Public values only — never place secrets in `VITE_*` variables:
 - `VITE_API_BASE_URL=/api/v1` *(uses Vite dev proxy in development and same-origin reverse proxy in production)*
 
-### Backend (`server/.env.example`)
-- `NODE_ENV=development`
+### Backend (`backend/.env.example`)
+- `NODE_ENV=development` *(REQUIRED — startup fails closed if missing or invalid; accepts `development` | `test` | `production`)*
 - `PORT=5000`
+- `TRUST_PROXY=0` *(reverse-proxy hop count `0`–`10`; `0` disables `trust proxy`; never set boolean `true`)*
 - `FRONTEND_URL=http://localhost:5173`
 - `MONGODB_URI=mongodb://127.0.0.1:27017/pantryai`
 - `MONGODB_TEST_URI=mongodb://127.0.0.1:27017/pantryai_test` *(isolated test database; test runner refuses non-test URIs)*
-- `JWT_ACCESS_SECRET=<random-long-secret>`
-- `JWT_ACCESS_EXPIRES_IN=15m`
-- `REFRESH_TOKEN_EXPIRES_IN=7d`
-- `COOKIE_SECURE=false` *(must be `true` behind HTTPS in production)*
-- `OLLAMA_ENABLED=true` *(set `false` to disable AI cleanly)*
+- `JWT_SECRET=<random-secret-at-least-32-bytes>` *(REQUIRED — minimum 32 UTF-8 bytes)*
+- `JWT_ISSUER=pantryai-api`
+- `JWT_AUDIENCE=pantryai-client`
+- `COOKIE_SECURE=false` *(defaults to `true` in production and `false` in dev/test; setting `false` when `NODE_ENV=production` is rejected at startup)*
+- `OLLAMA_ENABLED=false` *(set `true` to enable local AI)*
 - `OLLAMA_BASE_URL=http://127.0.0.1:11434`
-- `OLLAMA_MODEL=qwen3:1.7b`
-- `OLLAMA_NUM_CTX=2048` *(backend config sent per request as `options.num_ctx`)*
-- `OLLAMA_THINK=false` *(backend config sent per request as `think: false`, Ollama 0.9+)*
-- `OLLAMA_TIMEOUT_MS=45000` *(generation timeout)*
 - `OLLAMA_HEALTH_TIMEOUT_MS=1500` *(short probe timeout for `/api/v1/health`)*
-- `EXPIRING_SOON_DAYS=7`
-- `LOG_LEVEL=info`
+
+*(Note: Access-token lifetime `15m` and refresh-token lifetime `7d` are hardcoded security constants in `backend/src/utils/jwt.js` and `backend/src/utils/refreshToken.js`. Planned future Ollama/feature variables such as `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_THINK`, `OLLAMA_TIMEOUT_MS`, `EXPIRING_SOON_DAYS`, and `LOG_LEVEL` are not yet loaded by `backend/src/config/env.js`.)*
 
 ### Ollama Server Environment Variables *(Native Ollama Process — Not Backend `.env`)*
 - `OLLAMA_HOST=127.0.0.1:11434` *(loopback binding default on Windows)*
@@ -133,8 +130,8 @@ Matches [System Architecture §13](architecture/SYSTEM_ARCHITECTURE.md#13-unifie
 
 ## 10. Current Status
 
-PantryAI is in **Phase 1 — Architecture and documentation**. No code, scripts, package manifests, or deployments exist yet.
+PantryAI is in **Phase 3 — Backend core & authentication implementation**. Express setup, MongoDB connection, `User` and `Session` models, auth APIs (`/register`, `/login`, `/refresh`, `/logout`, `GET /me`), rate limiting, CSRF checks, and automated unit/integration tests are implemented in `backend/`. Frontend and remaining MVP feature modules have not started yet.
 
 ---
 
-**Document Status:** Revised MVP deployment and environment plan.
+**Document Status:** Updated MVP deployment and environment guide.

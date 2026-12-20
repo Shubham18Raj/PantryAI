@@ -105,11 +105,28 @@ const booleanStringSchema = z
     return z.NEVER;
   });
 
+const jwtSecretSchema = z
+  .string({ error: "Must be set to a secret of at least 32 bytes" })
+  .refine(
+    (value) => value.trim().length > 0,
+    "Must be a non-empty secret of at least 32 bytes"
+  )
+  .refine(
+    (value) => value.trim().length === 0 || Buffer.byteLength(value, "utf8") >= 32,
+    "Must be at least 32 bytes"
+  );
+
+const nonEmptyStringSchema = z
+  .string()
+  .trim()
+  .min(1, "Must be a non-empty string");
+
 const envSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
+  NODE_ENV: z.enum(["development", "test", "production"], {
+    error: 'Must be set to "development", "test", or "production"',
+  }),
   PORT: parseStrictInteger(1, 65535, "Port").default(5000),
+  TRUST_PROXY: parseStrictInteger(0, 10, "TRUST_PROXY").default(0),
   FRONTEND_URL: httpOriginSchema.default("http://localhost:5173"),
   MONGODB_URI: mongoUriSchema.default("mongodb://127.0.0.1:27017/pantryai"),
   MONGODB_TEST_URI: mongoUriSchema.default(
@@ -122,6 +139,10 @@ const envSchema = z.object({
     undefined,
     "Timeout"
   ).default(1500),
+  JWT_SECRET: jwtSecretSchema,
+  JWT_ISSUER: nonEmptyStringSchema.default("pantryai-api"),
+  JWT_AUDIENCE: nonEmptyStringSchema.default("pantryai-client"),
+  COOKIE_SECURE: booleanStringSchema.optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -135,18 +156,34 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const cookieSecure =
+  parsed.data.COOKIE_SECURE !== undefined
+    ? parsed.data.COOKIE_SECURE
+    : parsed.data.NODE_ENV === "production";
+
+if (parsed.data.NODE_ENV === "production" && !cookieSecure) {
+  console.error("Invalid environment configuration:");
+  console.error("  - COOKIE_SECURE: Must be \"true\" in production");
+  process.exit(1);
+}
+
 const config = Object.freeze({
   nodeEnv: parsed.data.NODE_ENV,
   isDevelopment: parsed.data.NODE_ENV === "development",
   isTest: parsed.data.NODE_ENV === "test",
   isProduction: parsed.data.NODE_ENV === "production",
   port: parsed.data.PORT,
+  trustProxy: parsed.data.TRUST_PROXY,
   frontendUrl: parsed.data.FRONTEND_URL,
   mongodbUri: parsed.data.MONGODB_URI,
   mongodbTestUri: parsed.data.MONGODB_TEST_URI,
   ollamaEnabled: parsed.data.OLLAMA_ENABLED,
   ollamaBaseUrl: parsed.data.OLLAMA_BASE_URL,
   ollamaHealthTimeoutMs: parsed.data.OLLAMA_HEALTH_TIMEOUT_MS,
+  jwtSecret: parsed.data.JWT_SECRET,
+  jwtIssuer: parsed.data.JWT_ISSUER,
+  jwtAudience: parsed.data.JWT_AUDIENCE,
+  cookieSecure,
 });
 
 module.exports = config;

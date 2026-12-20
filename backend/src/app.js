@@ -5,11 +5,15 @@ const { rateLimit } = require("express-rate-limit");
 const config = require("./config/env");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
 // Explicitly disable Express signature header (defense-in-depth alongside Helmet)
 app.disable("x-powered-by");
+
+// Trust an explicit reverse-proxy hop count only (never boolean true, preventing IP spoofing)
+app.set("trust proxy", config.trustProxy > 0 ? config.trustProxy : false);
 
 // Set security-related HTTP response headers
 app.use(helmet());
@@ -54,6 +58,9 @@ app.get("/", (req, res) => {
     },
   });
 });
+
+// Mount API routes
+app.use("/api/v1/auth", authRoutes);
 
 // Handle unknown routes and centralize error responses (must be registered last)
 app.use(notFound);

@@ -1,24 +1,24 @@
-﻿# PantryAI — Security Guidelines
+# PantryAI — Security Guidelines
 
-**Document Version:** 2.1
-**Status:** Finalized MVP Security Plan
-**Date:** 2026-12-19
+**Document Version:** 2.2
+**Status:** Auth Security Controls Implemented (MVP Core In Progress)
+**Date:** 2026-12-20
 
 ---
 
 ## 1. Purpose
 
-This document defines the planned security controls for PantryAI across Phases 3–7 (MVP) and Phase 8 (post-MVP extensions). Security and testing are built into every implementation phase rather than deferred to the end.
+This document defines the security controls for PantryAI across Phases 3–7 (MVP) and Phase 8 (post-MVP extensions). Security and testing are built into every implementation phase rather than deferred to the end.
 
-No security controls are implemented yet because application code has not started.
+Authentication security controls (Argon2id hashing, HS256 access JWTs, hashed rotating refresh cookies with atomic reuse detection, CSRF origin checks, auth rate limiting, Helmet/CORS, and unit/integration tests) are now implemented in `backend/`. Remaining controls (NoSQL sanitization middleware, `PUT`/`DELETE /auth/me`, feature RBAC/ownership checks, and AI safety boundaries) will be implemented in subsequent milestones.
 
 ## 2. Authentication, Sessions & Authorization
 
 - **Password hashing:** Use **Argon2id** (tuning memory/time/parallelism to remain responsive inside 16 GB RAM); never store plaintext passwords or log credentials.
-- **Access tokens:** Short-lived signed JWT access tokens (`15m`) held **in frontend memory** (React Context) and sent via `Authorization: Bearer`. Do **not** store access or refresh tokens in `localStorage`.
-- **Refresh tokens:** Opaque random refresh tokens (`7d`) stored **hashed (SHA-256)** in `users.refreshTokens` (**max 5 active sessions** per user; prune expired entries on login/refresh and evict the oldest active session if exceeded). Delivered via cookie: `HttpOnly; Path=/api/v1/auth; SameSite=Lax; Secure` (`COOKIE_SECURE=true` in production, `false` on local HTTP dev).
-- **Rotation & reuse detection:** `POST /api/v1/auth/refresh` marks the presented hash revoked (`revokedAt`, `replacedByHash`) and issues a new token in the same `familyId`, retaining rotated hashes until `expiresAt`. Replaying an already-rotated/revoked hash **immediately revokes all active sessions** for that user and clears the cookie (`401 TOKEN_REUSE_DETECTED`). On the frontend, **TanStack Query** / API client uses a **single-flight refresh queue** so concurrent `401`s on reload trigger only one refresh call.
-- **Logout:** `POST /api/v1/auth/logout` authenticates via the **refresh cookie** (does **not** require an active access JWT), revokes the matching session if present, and **always clears the refresh cookie** (`Max-Age=0`), including expired or invalid token cases.
+- **Access tokens:** Short-lived HS256 signed JWT access tokens (`15m`, `iss`/`aud`/`sub`/`tokenUse: "access"` verified strictly) held **in frontend memory** (React Context) and sent via `Authorization: Bearer`. Do **not** store access or refresh tokens in `localStorage`. *(Important limitation: access JWTs are stateless and can remain valid for up to 15 minutes after logout or session revocation unless the account is marked `deleting` or deleted.)*
+- **Refresh tokens (`sessions` collection):** Opaque CSPRNG refresh tokens (32 bytes / 256-bit entropy, `base64url`, `7d`) stored **hashed (SHA-256)** in a dedicated MongoDB `sessions` collection with a unique index on `tokenHash`, lookup indexes on `(userId, revokedAt, createdAt, tokenHash)` and `(userId, familyId)`, and a MongoDB TTL index on `expiresAt` (`expireAfterSeconds: 0`) for automatic cleanup. Maximum **5 active sessions** per user; overflow sessions are deterministically evicted oldest-first by `(createdAt, tokenHash)` with `revocationReason: "evicted"` so evicted devices receive `401 INVALID_REFRESH_TOKEN` without triggering false-positive reuse revocation. Delivered via `refreshToken` cookie: `HttpOnly; Path=/api/v1/auth; SameSite=Lax; Secure` (`COOKIE_SECURE` defaults to `true` in production and `false` in dev/test; `NODE_ENV` is required and `COOKIE_SECURE=false` when `NODE_ENV=production` is rejected at startup). Duplicate `refreshToken` cookies in a request are rejected rather than silently accepted.
+- **Atomic rotation, reuse detection & logout race safety:** `POST /api/v1/auth/refresh` checks expiry **before** revocation (so expired tokens delete cleanly and never trigger false-positive reuse alerts), then uses an atomic conditional `findOneAndUpdate` to mark the presented hash `revokedAt`/`revocationReason: "rotated"`/`replacedByHash` before inserting the rotated child token in the same `familyId` (with best-effort rollback if child creation or JWT signing fails). Sequential replay of any unexpired revoked token (rotated or logged out)—or losing a concurrent refresh race on the same token—**immediately revokes all active sessions** for that user (`revocationReason: "reuse_detected"`) and clears the cookie (`401 TOKEN_REUSE_DETECTED`). Ordinary concurrent `refresh` + `logout` races on the same active token revoke only that session's `familyId` without kicking unrelated devices. On the frontend, **TanStack Query** / API client must use a **single-flight refresh queue** so concurrent `401`s on reload trigger only one refresh call.
+- **Logout:** `POST /api/v1/auth/logout` authenticates via the **refresh cookie** (does **not** require an active access JWT), revokes active token(s) in that session's `familyId` (covering a concurrently rotated child), and **always clears the refresh cookie** (`Max-Age=0` and epoch `Expires`), including expired or invalid token cases. Duplicate `refreshToken` cookies are cleared and rejected with `400 INVALID_REFRESH_COOKIE`.
 - **Same-origin cookie deployment & CSRF:**
   - Local dev uses the **Vite proxy** (`/api/v1` → `http://localhost:5000`); production prefers **same-origin reverse-proxy routing**.
   - **Future cross-site alternative only:** If frontend and backend are ever hosted on separate domains, switch to `SameSite=None; Secure` paired with explicit CSRF tokens (double-submit/synchronizer) and strict `Origin` allowlisting.
@@ -33,7 +33,7 @@ No security controls are implemented yet because application code has not starte
 - Keep all secrets exclusively in local `.env` files (never committed).
 - Maintain safe `.env.example` templates with placeholder values only (see [Deployment Guide §4](DEPLOYMENT.md#4-environment-configuration)).
 - Never put secrets in `VITE_*` frontend variables—Vite bundles them into client JavaScript.
-- Generate strong random secrets for `JWT_ACCESS_SECRET` (and future `ML_SERVICE_INTERNAL_KEY`).
+- Generate strong random secrets for `JWT_SECRET` (minimum 32 UTF-8 bytes; paired with `JWT_ISSUER` and `JWT_AUDIENCE`; note older docs referenced `JWT_ACCESS_SECRET`) and future `ML_SERVICE_INTERNAL_KEY`.
 - Rotate credentials immediately if exposed.
 
 ## 4. API & Input Security
@@ -41,16 +41,16 @@ No security controls are implemented yet because application code has not starte
 - **Schema validation:** Validate body, params, and query strings strictly with **Zod** (reject unknown fields; validate `ObjectId` syntax before querying).
 - **NoSQL operator injection:** Strip/reject keys starting with `$` or containing `.` across all incoming inputs.
 - **Search safety:** Use MongoDB text indexes or properly escaped literal strings—never pass raw user regexes into queries (prevents ReDoS).
-- **Rate limiting:** Apply tighter limits on `/api/v1/auth/*` (login/register/refresh) and `/api/v1/ai/*` (prevents local GPU/CPU exhaustion).
+- **Rate limiting:** General `/api/v1` limiter (`100` req / `15m`) plus separate tighter limiters for `/api/v1/auth/register` (`10` req / `15m`), `/api/v1/auth/login` (`10` req / `15m`), and `/api/v1/auth/refresh` & `/logout` (`30` req / `15m`). Express `trust proxy` uses a validated integer hop count (`TRUST_PROXY`, default `0`; never boolean `true`). Tighter `/api/v1/ai/*` limits are planned for Phase 6. *(Current limitation: `express-rate-limit` uses the default in-memory `MemoryStore`, suitable for a single local MVP process only; switch to a shared store before horizontal scaling.)*
 - **CORS:** Allowlist only `FRONTEND_URL` with credentials enabled; never use `*` with cookies.
 - **Headers & payloads:** Set security headers (e.g., Helmet), enforce JSON body size limits, disable `X-Powered-By`, and suppress stack traces in client responses.
-- **HTTP status discipline:** Return `400` for malformed syntax, `422` for validation errors, `401`/`403` for auth/access failures, and `503` for offline dependencies.
+- **HTTP status discipline:** Return `400` for malformed syntax (currently also used for Zod/Mongoose validation errors), `422` (planned target for domain/schema validation alignment), `401`/`403` for auth/access failures, and `503` for offline dependencies.
 
 ## 5. Database Security
 
 - Bind local MongoDB Community Server to `127.0.0.1` only.
 - Enforce unique indexes (`email`, `normalizedName`, `inventories.userId`, `favorites`, `reviews`, `mealplans`) and schema-level validation.
-- Exclude `passwordHash` and `refreshTokens` from API projections by default.
+- Exclude `passwordHash` and session `tokenHash` / `replacedByHash` values from API projections by default (and keep legacy `refreshTokens` stripped defensively in `User.toJSON`).
 - Never expose database URIs or credentials to the frontend.
 - Plan ordered, transaction-free user-data deletion (`DELETE /api/v1/auth/me`) via `accountStatus: "deleting"` locking and idempotent retry cleanup.
 
@@ -97,4 +97,4 @@ File uploads are **not** part of the MVP. When Phase 8a (ingredient image recogn
 
 ---
 
-**Document Status:** Revised MVP security plan. Controls will be implemented and tested incrementally starting in Phase 3.
+**Document Status:** Authentication milestone controls implemented and tested (`backend/tests/`). Remaining MVP controls will be implemented incrementally as feature modules are added.

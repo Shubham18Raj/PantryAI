@@ -1,4 +1,4 @@
-﻿# PantryAI — API Documentation
+# PantryAI — API Documentation
 
 **API Style:** REST
 **Data Format:** JSON
@@ -72,8 +72,8 @@ Error:
 
 ### `400` vs. `422` Usage
 
-- **`400 Bad Request`:** Malformed JSON, missing required headers, or syntactically invalid `ObjectId`/query format.
-- **`422 Unprocessable Entity`:** Well-formed request that fails schema or domain validation (e.g., `quantity <= 0`, `rating: 6`, invalid enum, incompatible unit).
+- **`400 Bad Request`:** Currently returned by the centralized error handler for malformed JSON (`INVALID_JSON`), invalid identifiers (`INVALID_RESOURCE_ID`), and Zod/Mongoose validation errors (`VALIDATION_ERROR`).
+- **`422 Unprocessable Entity`:** Planned target for schema/domain validation errors once validation error codes are aligned across feature modules.
 
 ## 3. Health Endpoint
 
@@ -103,13 +103,13 @@ Base path: `/api/v1/auth`
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| POST | `/register` | Register a new user (`role` forced to `"user"`; hashes password with Argon2id) | No | Public | 201 |
-| POST | `/login` | Authenticate, return `15m` access JWT, set `7d` `HttpOnly` refresh cookie (max 5 active sessions) | No | Public | 200 |
-| POST | `/refresh` | Validate `HttpOnly` refresh cookie, detect reuse, rotate token & issue new `15m` access JWT | Refresh cookie | Active user | 200 |
-| POST | `/logout` | Authenticate via refresh cookie (does **not** require active access JWT), revoke session if matched, and **always clear cookie** | Refresh cookie (optional/expired accepted) | Any | 200 |
-| GET | `/me` | Get authenticated user profile and preferences | Yes | Owner | 200 |
-| PUT | `/me` | Update display `name` and `preferences` | Yes | Owner | 200 |
-| DELETE | `/me` | Mark `accountStatus: "deleting"`, clear cookie/tokens, run ordered idempotent cleanup without transactions (password required) | Yes | Owner | 200 |
+| POST | `/register` | Register a new user (`role` forced to `"user"`; hashes password with Argon2id; sets `7d` `HttpOnly` refresh cookie) *(implemented)* | No | Public | 201 |
+| POST | `/login` | Authenticate, return `15m` access JWT, set `7d` `HttpOnly` refresh cookie (max 5 active sessions) *(implemented)* | No | Public | 200 |
+| POST | `/refresh` | Validate `HttpOnly` refresh cookie, detect reuse, atomically rotate token & issue new `15m` access JWT *(implemented)* | Refresh cookie | Active user | 200 |
+| POST | `/logout` | Authenticate via refresh cookie (does **not** require active access JWT), revoke session if matched, and **always clear cookie** *(implemented)* | Refresh cookie (optional/expired accepted) | Any | 200 |
+| GET | `/me` | Get authenticated user profile and preferences *(implemented)* | Yes | Owner | 200 |
+| PUT | `/me` | Update display `name` and `preferences` *(planned)* | Yes | Owner | 200 |
+| DELETE | `/me` | Mark `accountStatus: "deleting"`, clear cookie/tokens, run ordered idempotent cleanup without transactions (password required) *(planned)* | Yes | Owner | 200 |
 
 ### `POST /api/v1/auth/register` Request & Response
 
@@ -129,16 +129,15 @@ Response `data` (`201`):
 {
   "accessToken": "jwt_access_token_15m",
   "user": {
-    "_id": "ObjectId",
+    "id": "ObjectId",
     "name": "Sample User",
     "email": "user@example.com",
-    "role": "user",
-    "preferences": { "diet": [], "cuisines": [], "allergies": [] }
+    "role": "user"
   }
 }
 ```
 
-*(Also sets `HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=604800` refresh cookie; `Secure` when `COOKIE_SECURE=true`.)*
+*(Also sets `refreshToken` cookie: `HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=604800`; `Secure` when `COOKIE_SECURE=true` — required in production. Duplicate emails return `409 EMAIL_ALREADY_EXISTS`. Passwords must be 12–128 characters and not whitespace-only.)*
 
 ### `POST /api/v1/auth/login` Request & Response
 
@@ -151,11 +150,11 @@ Request:
 }
 ```
 
-Response `data` (`200`): same shape as `/register` (`accessToken` + `user`, sets rotating refresh cookie).
+Response `data` (`200`): same shape as `/register` (`accessToken` + `user`, sets rotating `refreshToken` cookie). Nonexistent emails, wrong passwords, and `"deleting"` accounts return the same `401 INVALID_CREDENTIALS` response after constant-parameter Argon2id verification.
 
 ### `POST /api/v1/auth/refresh` Response
 
-Requires `HttpOnly` refresh cookie (empty body). Rotates the refresh token in `users.refreshTokens` and returns:
+Requires a single `HttpOnly` `refreshToken` cookie (empty body). Atomically rotates the refresh token in the dedicated `sessions` collection (preserving `familyId`, enforcing a deterministic max of 5 active sessions, and using a TTL index on `expiresAt`) and returns:
 
 ```json
 {
@@ -163,7 +162,43 @@ Requires `HttpOnly` refresh cookie (empty body). Rotates the refresh token in `u
 }
 ```
 
-Replaying an already-rotated/revoked refresh token returns `401` (`TOKEN_REUSE_DETECTED`), revokes **all** active sessions for that user, and clears the cookie.
+Error codes (`401`, cookie always cleared with `Max-Age=0` and epoch `Expires`): `REFRESH_TOKEN_REQUIRED`, `REFRESH_TOKEN_EXPIRED` (checked before revocation so expired tokens never trigger false-positive reuse alerts), `INVALID_REFRESH_TOKEN` (including duplicate `refreshToken` cookies, evicted tokens, or ordinary concurrent logout races), and `TOKEN_REUSE_DETECTED`. Sequential replay of any unexpired revoked token (rotated or logged out)—or losing a concurrent refresh race—returns `401` (`TOKEN_REUSE_DETECTED`) and revokes **all** active sessions for that user. Browser requests with mismatched `Origin`/`Referer` (`Origin` takes precedence over `Referer`), or missing both in production, return `403` (`CSRF_ORIGIN_MISMATCH` / `CSRF_ORIGIN_REQUIRED`).
+
+*(Note: Stateless `15m` access JWTs may remain valid until expiration after logout or session revocation.)*
+
+### `POST /api/v1/auth/logout` Response
+
+Authenticates via the `refreshToken` cookie (no access JWT required), revokes active session(s) in that token's `familyId` (so a concurrently rotated child is also revoked without touching unrelated devices), retains revoked hashes until expiry for reuse detection, and always clears the cookie (`Max-Age=0` and epoch `Expires`). Returns `200` with `data: {}`. Duplicate `refreshToken` cookies clear the cookie and return `400 INVALID_REFRESH_COOKIE`.
+
+### `GET /api/v1/auth/me` Response
+
+Requires `Authorization: Bearer <accessToken>`. Returns `200` with:
+
+```json
+{
+  "user": {
+    "id": "ObjectId",
+    "name": "Sample User",
+    "email": "user@example.com",
+    "role": "user",
+    "preferences": {
+      "diet": [],
+      "cuisines": [],
+      "allergies": [],
+      "excludedIngredients": []
+    },
+    "createdAt": "ISO-8601 Date",
+    "updatedAt": "ISO-8601 Date"
+  }
+}
+```
+
+### Auth Rate Limits
+
+In addition to the general `/api/v1` limiter (`100` req / `15m` per IP):
+- `POST /api/v1/auth/register`: `10` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`, independent quota).
+- `POST /api/v1/auth/login`: `10` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`, independent quota).
+- `POST /api/v1/auth/refresh` and `POST /api/v1/auth/logout`: `30` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`).
 
 ### `PUT /api/v1/auth/me` Request Example
 

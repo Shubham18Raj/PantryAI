@@ -67,38 +67,6 @@ const preferencesSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Schema definition only (session/rotation logic belongs in the auth service)
-const refreshTokenSchema = new mongoose.Schema(
-  {
-    tokenHash: {
-      type: String,
-      required: true,
-    },
-    familyId: {
-      type: String,
-      required: true,
-    },
-    expiresAt: {
-      type: Date,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-      required: true,
-    },
-    revokedAt: {
-      type: Date,
-      default: null,
-    },
-    replacedByHash: {
-      type: String,
-      default: null,
-    },
-  },
-  { _id: false }
-);
-
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -158,11 +126,6 @@ const userSchema = new mongoose.Schema(
       type: preferencesSchema,
       default: () => ({}),
     },
-    refreshTokens: {
-      type: [refreshTokenSchema],
-      default: [],
-      select: false,
-    },
   },
   {
     collection: "users",
@@ -170,6 +133,7 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform: (doc, ret) => {
         delete ret.passwordHash;
+        // Defensive strip in case legacy unmigrated user documents carry embedded tokens
         delete ret.refreshTokens;
         delete ret.__v;
         return ret;
