@@ -27,7 +27,7 @@ myenv/
 *.onnx
 *.safetensors
 *.gguf
-models/
+/models/
 AI-Models/
 
 # Local databases
