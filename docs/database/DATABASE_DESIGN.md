@@ -1,4 +1,4 @@
-﻿# PantryAI — Database Design
+# PantryAI — Database Design
 
 **Database:** MongoDB Community Server (ODM: **Mongoose**)
 **Database Name:** `pantryai` (test DB: `pantryai_test`)
@@ -39,6 +39,7 @@ All constrained values use **lowercase** strings for consistency across MongoDB,
 - `ingredients.category`: `"vegetable"` | `"fruit"` | `"grain"` | `"legume"` | `"dairy"` | `"protein"` | `"spice"` | `"oil"` | `"condiment"` | `"herb"` | `"other"`
 - `ingredients.unitType`: `"mass"` | `"volume"` | `"count"`
 - `ingredients.canonicalUnit`: `"g"` | `"ml"` | `"piece"`
+- `recipes.category`: `"breakfast"` | `"lunch"` | `"dinner"` | `"snack"` | `"dessert"` | `"beverage"` | `"side"` | `"soup"` | `"salad"` *(optional, default `null`)*
 - `recipes.difficulty`: `"easy"` | `"medium"` | `"hard"`
 - `dietaryTags` / `preferences.diet`: `"vegetarian"` | `"vegan"` | `"eggetarian"` | `"non-vegetarian"` | `"gluten-free"` | `"dairy-free"` | `"nut-free"` *(extensible)*
 - `mealplans.meals[].mealType`: `"breakfast"` | `"lunch"` | `"dinner"` | `"snack"`
@@ -118,49 +119,60 @@ Notes:
 - `unitConversions` maps accepted input units to `canonicalUnit` factors so the matching engine can compare `kg`, `g`, `piece`, or `cup`/`ml` consistently without hardcoding assumptions.
 - `allergens` lists known allergens associated with the ingredient (e.g., `["peanuts"]`, `["dairy"]`, `["gluten"]`).
 
-### 4.3 `recipes`
+### 4.3 `recipes` *(Implemented)*
 
-Curated, preloaded recipes for MVP. **No community recipe publishing in MVP**; creation/editing is restricted to seed scripts and `admin` users.
+Curated, preloaded recipes for MVP (`backend/src/models/Recipe.js`, collection `recipes`). **No community recipe publishing or admin write endpoints in this milestone**; curated records are loaded via the idempotent CLI seed script (`npm run seed:recipes`).
 
 ```json
 {
   "_id": "ObjectId",
-  "name": "Vegetable Pulao",
-  "description": "A simple aromatic vegetable rice dish.",
+  "slug": "quick-vegetable-poha",
+  "name": "Quick Vegetable Poha",
+  "description": "Light flattened rice tossed with mustard seeds, green peas, potato, turmeric, fresh lemon juice, and cilantro for a warm weekday breakfast.",
+  "category": "breakfast",
   "cuisine": "indian",
   "difficulty": "easy",
-  "cookingTime": 30,
+  "prepTime": 10,
+  "cookingTime": 15,
   "servings": 2,
-  "dietaryTags": ["vegetarian", "gluten-free"],
+  "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
   "allergens": [],
   "ingredients": [
     {
-      "ingredientId": "ObjectId",
-      "name": "Rice",
-      "quantity": 200,
-      "unit": "g",
+      "ingredientId": null,
+      "name": "flattened rice",
+      "quantity": 1.5,
+      "unit": "cup",
+      "notes": "rinsed and drained",
       "required": true
     },
     {
-      "ingredientId": "ObjectId",
-      "name": "Carrot",
-      "quantity": 1,
-      "unit": "piece",
-      "required": false
+      "ingredientId": null,
+      "name": "salt",
+      "quantity": null,
+      "unit": null,
+      "notes": "to taste",
+      "required": true
     }
   ],
   "instructions": [
-    "Wash and soak the rice.",
-    "Chop the vegetables.",
-    "Cook the rice with vegetables and spices until tender."
+    "Rinse the flattened rice briefly in a colander until softened and set aside to drain for 5 minutes.",
+    "Warm the oil in a wide skillet over medium heat and let the mustard seeds crackle."
   ],
   "nutrition": {
     "perServing": true,
-    "calories": 350,
-    "protein": 8,
-    "carbohydrates": 60,
+    "calories": 265,
+    "protein": 5,
+    "carbohydrates": 42,
     "fat": 9,
-    "source": "curated-estimate"
+    "source": "PantryAI estimate"
+  },
+  "imageUrl": null,
+  "source": {
+    "name": "PantryAI Curated",
+    "url": null,
+    "license": "original",
+    "attribution": "Original recipe authored for PantryAI."
   },
   "createdBy": null,
   "isCurated": true,
@@ -170,13 +182,21 @@ Curated, preloaded recipes for MVP. **No community recipe publishing in MVP**; c
 }
 ```
 
-Notes:
-- `ingredients[].name` is intentionally denormalized alongside `ingredientId` to avoid extra lookups on recipe reads; updating an ingredient's `name` or `allergens` via admin endpoints must propagate to (or recompute) affected `recipes`.
-- `allergens` must be populated/verified from ingredient allergens during seeding and admin writes to enforce safe filtering.
-- Diet hierarchy for filtering: `"vegan"` implies `"vegetarian"` and `"dairy-free"` (and satisfies `"eggetarian"`), while `"gluten-free"` and `"nut-free"` are always matched explicitly. Seeded recipes should still include accurate explicit `dietaryTags`.
-- `nutrition` values are static dataset estimates labeled with `perServing` and `source` (`null` if unavailable). Dynamic ingredient-based nutrition calculation is post-MVP.
-- `averageRating` and `reviewCount` are computed on read from `reviews` in MVP (cached fields deferred).
-- `createdBy` is `null` for seeded curated recipes or an admin user's `ObjectId`.
+Field constraints & notes (matching `backend/src/models/Recipe.js`):
+- `slug`: required, unique, trimmed, lowercase, 2–140 chars, `^[a-z0-9]+(?:-[a-z0-9]+)*$` (used for duplicate prevention and idempotent seed upserts).
+- `name`: required, trimmed, 2–120 chars; `description`: required, trimmed, 10–1000 chars.
+- `category`: optional/nullable enum (`breakfast`, `lunch`, `dinner`, `snack`, `dessert`, `beverage`, `side`, `soup`, `salad`); `cuisine`: required, trimmed, lowercase, 2–50 chars; `difficulty`: required enum (`easy`, `medium`, `hard`).
+- `prepTime`: optional/nullable integer `0`–`1440` minutes; `cookingTime`: required integer `0`–`1440` minutes; `servings`: required integer `1`–`50`.
+- `dietaryTags`: reuses the exact `User.preferences.diet` enum (lowercase, trimmed, deduplicated, default `[]`).
+- `allergens`: lowercase, trimmed, deduplicated strings (2–40 chars each, default `[]`).
+- `ingredients`: 1–100 subdocuments (`_id: false`): `ingredientId` nullable (`ref: "Ingredient"`, default `null` until the `Ingredient` model exists), required lowercase/trimmed `name` (1–100 chars), optional positive finite `quantity` (`null` default), optional non-empty lowercase/trimmed `unit` (max 30 chars, `null` default), optional `notes` (max 100 chars, `null` default), `required` (default `true`).
+- `instructions`: ordered array of 1–50 trimmed strings (3–1000 chars each).
+- `nutrition`: optional/nullable subdocument (`_id: false`) with `perServing` (default `true`), optional non-negative finite `calories`/`protein`/`carbohydrates`/`fat`, and optional `source` (max 120 chars, e.g., `"PantryAI estimate"`).
+- `imageUrl` and `source.url`: optional/nullable strings (max 500 chars) validated strictly as `http:` or `https:` URLs with a non-empty hostname.
+- `source`: optional/nullable subdocument (`_id: false`) with `name` (max 120), `url`, `license` (max 80), and `attribution` (max 300).
+- `createdBy`: nullable `ObjectId` (`ref: "User"`, stripped by `toJSON` and omitted from public API projections). `isCurated` and `isPublished` default to `true`.
+- **Dietary hierarchy for filtering:** `diet=vegetarian` matches recipes tagged `"vegetarian"` **or** `"vegan"`. `diet=vegan` matches `"vegan"` recipes **only** (vegetarian dairy/honey dishes are never returned for vegan queries). `"eggetarian"` and all other dietary tags match **exactly** — `"eggetarian"` never matches `"vegetarian"` or `"vegan"`.
+- Future `Ingredient` linkage: `ingredients[].ingredientId` remains nullable until the `Ingredient` model is implemented; `averageRating`/`reviewCount` remain planned post-Recipe features.
 
 ### 4.4 `inventories`
 
@@ -362,7 +382,7 @@ erDiagram
 |---|---|
 | `users` | Unique `email`; index `accountStatus` (sparse/cleanup lookup) |
 | `ingredients` | Unique `normalizedName`; text index `(name, aliases)`; index `category`; multikey `aliases` |
-| `recipes` | Text index `(name, description)`; multikey `ingredients.ingredientId`; multikey `dietaryTags`; multikey `allergens`; indexes on `cuisine`, `difficulty`, `cookingTime`, `isPublished` |
+| `recipes` | Unique `slug` (`recipe_slug_unique`); text `(name, description)` with weights `{ name: 5, description: 1 }` (`recipe_text_search_idx`); `(isPublished, createdAt: -1, _id: -1)` (`recipe_published_created_idx`); `(isPublished, cuisine, difficulty, cookingTime)` (`recipe_filter_idx`); `(isPublished, category)` (`recipe_category_idx`); multikey `dietaryTags` (`recipe_dietary_tags_idx`); multikey `allergens` (`recipe_allergens_idx`). *(Deferred: `ingredients.ingredientId` index until `Ingredient` model exists.)* |
 | `inventories` | Unique `userId` |
 | `mealplans` | Unique `(userId, weekStartDate)` |
 | `favorites` | Unique `(userId, recipeId)` |

@@ -1,0 +1,1283 @@
+[
+  {
+    "slug": "quick-vegetable-poha",
+    "name": "Quick Vegetable Poha",
+    "description": "Light flattened rice tossed with mustard seeds, green peas, potato, turmeric, fresh lemon juice, and cilantro for a warm weekday breakfast.",
+    "category": "breakfast",
+    "cuisine": "indian",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 15,
+    "servings": 2,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "flattened rice", "quantity": 1.5, "unit": "cup", "notes": "rinsed and drained", "required": true },
+      { "ingredientId": null, "name": "potato", "quantity": 1, "unit": "small", "notes": "finely diced", "required": true },
+      { "ingredientId": null, "name": "yellow onion", "quantity": 0.5, "unit": "medium", "notes": "finely chopped", "required": true },
+      { "ingredientId": null, "name": "green peas", "quantity": 0.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "mustard seeds", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "turmeric powder", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "vegetable oil", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh cilantro", "quantity": 2, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Rinse the flattened rice briefly in a colander until softened and set aside to drain for 5 minutes.",
+      "Warm the oil in a wide skillet over medium heat and let the mustard seeds crackle.",
+      "Add the onion and diced potato with a pinch of salt; cook until the potato is tender, about 7 minutes.",
+      "Stir in the green peas and turmeric powder and cook for 2 minutes.",
+      "Fold in the drained flattened rice gently, cover, and steam on low heat for 3 minutes.",
+      "Remove from heat, finish with lemon juice and chopped cilantro, and serve warm."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 265,
+      "protein": 5,
+      "carbohydrates": 42,
+      "fat": 9,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "savory-masala-omelette",
+    "name": "Savory Masala Omelette",
+    "description": "Fluffy whisked eggs cooked with chopped onion, tomato, green chili, turmeric, and fresh herbs for a fast protein-rich morning meal.",
+    "category": "breakfast",
+    "cuisine": "indian",
+    "difficulty": "easy",
+    "prepTime": 5,
+    "cookingTime": 8,
+    "servings": 1,
+    "dietaryTags": ["eggetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["eggs"],
+    "ingredients": [
+      { "ingredientId": null, "name": "eggs", "quantity": 2, "unit": "large", "notes": null, "required": true },
+      { "ingredientId": null, "name": "red onion", "quantity": 2, "unit": "tbsp", "notes": "finely diced", "required": true },
+      { "ingredientId": null, "name": "tomato", "quantity": 2, "unit": "tbsp", "notes": "finely diced", "required": true },
+      { "ingredientId": null, "name": "green chili", "quantity": 0.5, "unit": "small", "notes": "minced", "required": false },
+      { "ingredientId": null, "name": "fresh cilantro", "quantity": 1, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "turmeric powder", "quantity": 0.25, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "vegetable oil", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true },
+      { "ingredientId": null, "name": "black pepper", "quantity": null, "unit": null, "notes": "to taste", "required": false }
+    ],
+    "instructions": [
+      "Crack the eggs into a bowl and whisk with turmeric, salt, and black pepper until lightly frothy.",
+      "Fold in the diced onion, tomato, green chili, and cilantro.",
+      "Heat the oil in a small nonstick skillet over medium heat.",
+      "Pour in the egg mixture and swirl the pan so the vegetables distribute evenly.",
+      "Cook for 2 to 3 minutes until the edges set, flip carefully, and cook 1 to 2 minutes more until cooked through."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 210,
+      "protein": 13,
+      "carbohydrates": 5,
+      "fat": 15,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "banana-oat-pancakes",
+    "name": "Banana Oat Pancakes",
+    "description": "Soft, naturally sweetened pancakes blended from ripe bananas, rolled oats, milk, and cinnamon with no eggs required.",
+    "category": "breakfast",
+    "cuisine": "american",
+    "difficulty": "medium",
+    "prepTime": 10,
+    "cookingTime": 15,
+    "servings": 2,
+    "dietaryTags": ["vegetarian", "nut-free"],
+    "allergens": ["dairy", "gluten"],
+    "ingredients": [
+      { "ingredientId": null, "name": "rolled oats", "quantity": 1, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ripe banana", "quantity": 1, "unit": "large", "notes": "peeled", "required": true },
+      { "ingredientId": null, "name": "whole milk", "quantity": 0.75, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "baking powder", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground cinnamon", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "unsalted butter", "quantity": 1, "unit": "tbsp", "notes": "for the griddle", "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": 0.125, "unit": "tsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Blend the rolled oats, banana, milk, baking powder, cinnamon, and salt until smooth and thick.",
+      "Let the batter rest for 5 minutes so the oats absorb liquid.",
+      "Melt half the butter in a nonstick skillet over medium-low heat.",
+      "Ladle small portions of batter into the pan and cook 2 to 3 minutes until bubbles form on top.",
+      "Flip gently and cook another 2 minutes until golden brown. Repeat with remaining butter and batter."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 310,
+      "protein": 9,
+      "carbohydrates": 47,
+      "fat": 10,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "chickpea-spinach-rice-bowl",
+    "name": "Chickpea Spinach Rice Bowl",
+    "description": "Warm spiced chickpeas and wilted baby spinach served over fluffy basmati rice with juicy cherry tomatoes and bright lemon dressing.",
+    "category": "lunch",
+    "cuisine": "mediterranean",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 15,
+    "servings": 2,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "cooked basmati rice", "quantity": 2, "unit": "cup", "notes": "warm", "required": true },
+      { "ingredientId": null, "name": "canned chickpeas", "quantity": 1, "unit": "cup", "notes": "rinsed and drained", "required": true },
+      { "ingredientId": null, "name": "baby spinach", "quantity": 2, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "cherry tomatoes", "quantity": 0.75, "unit": "cup", "notes": "halved", "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 2, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground cumin", "quantity": 0.75, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "smoked paprika", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Heat olive oil in a skillet over medium heat and saute the minced garlic for 30 seconds until fragrant.",
+      "Add the chickpeas, cumin, paprika, and a pinch of salt; toss for 4 to 5 minutes until lightly toasted.",
+      "Stir in the halved cherry tomatoes and cook for 2 minutes until slightly softened.",
+      "Add the baby spinach and toss until just wilted.",
+      "Divide warm rice into bowls, spoon the chickpea mixture over top, and drizzle with lemon juice."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 420,
+      "protein": 13,
+      "carbohydrates": 64,
+      "fat": 13,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "creamy-tomato-pasta",
+    "name": "Creamy Tomato Pasta",
+    "description": "Al dente penne coated in a silky garlic tomato cream sauce finished with freshly grated parmesan and torn basil leaves.",
+    "category": "lunch",
+    "cuisine": "italian",
+    "difficulty": "easy",
+    "prepTime": 8,
+    "cookingTime": 18,
+    "servings": 3,
+    "dietaryTags": ["vegetarian", "nut-free"],
+    "allergens": ["gluten", "dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "penne pasta", "quantity": 250, "unit": "g", "notes": null, "required": true },
+      { "ingredientId": null, "name": "crushed tomatoes", "quantity": 1.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "heavy cream", "quantity": 0.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "parmesan cheese", "quantity": 0.33, "unit": "cup", "notes": "grated", "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 3, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh basil", "quantity": 0.25, "unit": "cup", "notes": "torn", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true },
+      { "ingredientId": null, "name": "black pepper", "quantity": null, "unit": null, "notes": "to taste", "required": false }
+    ],
+    "instructions": [
+      "Cook the penne in well-salted boiling water until al dente, reserving a splash of cooking water before draining.",
+      "Warm olive oil in a large pan over medium heat and saute the minced garlic until lightly golden.",
+      "Pour in the crushed tomatoes and simmer uncovered for 6 minutes until slightly thickened.",
+      "Lower the heat, stir in the heavy cream, and season with salt and black pepper.",
+      "Toss in the drained pasta, parmesan, and a splash of pasta water until glossy and evenly coated. Top with basil."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 510,
+      "protein": 15,
+      "carbohydrates": 66,
+      "fat": 21,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "lemon-herb-chicken-wrap",
+    "name": "Lemon Herb Chicken Wrap",
+    "description": "Juicy oregano-seared chicken strips wrapped in soft tortillas with crisp cucumber, romaine lettuce, and a tangy garlic yogurt sauce.",
+    "category": "lunch",
+    "cuisine": "american",
+    "difficulty": "medium",
+    "prepTime": 15,
+    "cookingTime": 15,
+    "servings": 2,
+    "dietaryTags": ["non-vegetarian", "nut-free"],
+    "allergens": ["gluten", "dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "chicken breast", "quantity": 250, "unit": "g", "notes": "sliced into strips", "required": true },
+      { "ingredientId": null, "name": "flour tortillas", "quantity": 2, "unit": "large", "notes": null, "required": true },
+      { "ingredientId": null, "name": "greek yogurt", "quantity": 0.33, "unit": "cup", "notes": "plain", "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "dried oregano", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 1, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "cucumber", "quantity": 0.5, "unit": "cup", "notes": "thinly sliced", "required": true },
+      { "ingredientId": null, "name": "romaine lettuce", "quantity": 1, "unit": "cup", "notes": "shredded", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Toss chicken strips with olive oil, oregano, half the lemon juice, salt, and half the minced garlic.",
+      "Cook the chicken in a skillet over medium-high heat for 6 to 8 minutes until browned and cooked through; rest briefly.",
+      "Stir together Greek yogurt, remaining lemon juice, remaining garlic, and a pinch of salt.",
+      "Warm the tortillas briefly in a dry pan so they roll cleanly without cracking.",
+      "Spread yogurt sauce onto each tortilla, layer lettuce, cucumber, and chicken, roll tightly, and slice in half."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 445,
+      "protein": 36,
+      "carbohydrates": 38,
+      "fat": 16,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "red-lentil-dal-tadka",
+    "name": "Red Lentil Dal Tadka",
+    "description": "Comforting split red lentils simmered until creamy with tomato and ginger, topped with a sizzling cumin-garlic oil tempering.",
+    "category": "dinner",
+    "cuisine": "indian",
+    "difficulty": "medium",
+    "prepTime": 10,
+    "cookingTime": 30,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "split red lentils", "quantity": 1, "unit": "cup", "notes": "rinsed well", "required": true },
+      { "ingredientId": null, "name": "water", "quantity": 3, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "yellow onion", "quantity": 1, "unit": "medium", "notes": "finely chopped", "required": true },
+      { "ingredientId": null, "name": "tomato", "quantity": 1, "unit": "large", "notes": "chopped", "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 4, "unit": "clove", "notes": "sliced", "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1, "unit": "tbsp", "notes": "grated", "required": true },
+      { "ingredientId": null, "name": "cumin seeds", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "turmeric powder", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "kashmiri chili powder", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "vegetable oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh cilantro", "quantity": 3, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Place rinsed red lentils, water, turmeric, and half the grated ginger in a pot; simmer gently for 18 to 20 minutes until soft.",
+      "Lightly mash the cooked lentils with a spoon and season with salt, thinning with warm water if needed.",
+      "For the tempering, heat the oil in a small pan over medium heat and let the cumin seeds sizzle.",
+      "Add the chopped onion and remaining ginger; cook until golden, then stir in the sliced garlic until fragrant.",
+      "Add the chopped tomato and chili powder, cooking until soft and jammy, about 4 minutes.",
+      "Pour the sizzling tempering over the simmered lentils, garnish with cilantro, and serve hot."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 255,
+      "protein": 13,
+      "carbohydrates": 35,
+      "fat": 7,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "garlic-ginger-tofu-stir-fry",
+    "name": "Garlic Ginger Tofu Stir-Fry",
+    "description": "Golden pan-crisped tofu cubes tossed with broccoli, bell pepper, and carrots in a glossy gluten-free tamari, garlic, and ginger glaze.",
+    "category": "dinner",
+    "cuisine": "chinese",
+    "difficulty": "medium",
+    "prepTime": 15,
+    "cookingTime": 18,
+    "servings": 3,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["soy", "sesame"],
+    "ingredients": [
+      { "ingredientId": null, "name": "extra-firm tofu", "quantity": 350, "unit": "g", "notes": "pressed and cubed", "required": true },
+      { "ingredientId": null, "name": "broccoli florets", "quantity": 2, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "red bell pepper", "quantity": 1, "unit": "medium", "notes": "sliced", "required": true },
+      { "ingredientId": null, "name": "carrot", "quantity": 1, "unit": "medium", "notes": "thinly sliced", "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 3, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1, "unit": "tbsp", "notes": "grated", "required": true },
+      { "ingredientId": null, "name": "gluten-free tamari", "quantity": 3, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "toasted sesame oil", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "cornstarch", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "vegetable oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Toss pressed tofu cubes with 1 tablespoon of cornstarch until evenly coated.",
+      "Whisk tamari, sesame oil, remaining cornstarch, and 3 tablespoons of water in a small bowl.",
+      "Sear tofu in vegetable oil over medium-high heat until crisp and golden on most sides; transfer to a plate.",
+      "Stir-fry broccoli, carrot, and bell pepper in the same skillet for 4 to 5 minutes until crisp-tender.",
+      "Add garlic and ginger, toss 30 seconds, return the tofu, and pour in the sauce. Cook until thickened and glossy."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 285,
+      "protein": 15,
+      "carbohydrates": 18,
+      "fat": 18,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "pan-seared-garlic-butter-salmon",
+    "name": "Pan-Seared Garlic Butter Salmon",
+    "description": "Crisp-skinned salmon fillets basted with browned garlic butter, fresh lemon juice, and chopped dill for a quick weeknight dinner.",
+    "category": "dinner",
+    "cuisine": "european",
+    "difficulty": "medium",
+    "prepTime": 5,
+    "cookingTime": 12,
+    "servings": 2,
+    "dietaryTags": ["non-vegetarian", "gluten-free", "nut-free"],
+    "allergens": ["fish", "dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "salmon fillets", "quantity": 2, "unit": "fillet", "notes": "about 150 g each, patted dry", "required": true },
+      { "ingredientId": null, "name": "unsalted butter", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 3, "unit": "clove", "notes": "thinly sliced", "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh dill", "quantity": 1, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true },
+      { "ingredientId": null, "name": "black pepper", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Season the dried salmon fillets on both sides with salt and black pepper.",
+      "Heat olive oil in a skillet over medium-high heat and lay salmon in skin-side down, pressing gently for 10 seconds.",
+      "Cook undisturbed for 4 to 5 minutes until the skin turns crisp and deeply golden.",
+      "Flip the fillets, reduce heat to medium, and add butter and sliced garlic.",
+      "Baste the salmon with the foaming garlic butter for 2 to 3 minutes until flaky; finish with lemon juice and dill."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 430,
+      "protein": 31,
+      "carbohydrates": 2,
+      "fat": 33,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "spiced-roasted-chickpeas",
+    "name": "Spiced Roasted Chickpeas",
+    "description": "Crunchy oven-roasted chickpeas tossed in smoked paprika, cumin, and garlic powder for a savory make-ahead pantry snack.",
+    "category": "snack",
+    "cuisine": "middle-eastern",
+    "difficulty": "easy",
+    "prepTime": 5,
+    "cookingTime": 30,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "canned chickpeas", "quantity": 2, "unit": "cup", "notes": "rinsed and patted very dry", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "smoked paprika", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground cumin", "quantity": 0.75, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic powder", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Preheat the oven to 200 C (400 F) and line a baking sheet with parchment paper.",
+      "Toss thoroughly dried chickpeas with olive oil and spread them in a single layer.",
+      "Roast for 25 to 30 minutes, shaking the pan halfway through, until crisp and golden.",
+      "While still warm, toss with smoked paprika, cumin, garlic powder, and salt. Cool slightly before serving."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 165,
+      "protein": 7,
+      "carbohydrates": 21,
+      "fat": 6,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "classic-garlic-hummus",
+    "name": "Classic Garlic Hummus",
+    "description": "Smooth and creamy blended chickpea dip balanced with nutty tahini, bright lemon juice, garlic, and extra-virgin olive oil.",
+    "category": "snack",
+    "cuisine": "middle-eastern",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 0,
+    "servings": 6,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["sesame"],
+    "ingredients": [
+      { "ingredientId": null, "name": "canned chickpeas", "quantity": 1.5, "unit": "cup", "notes": "drained", "required": true },
+      { "ingredientId": null, "name": "tahini", "quantity": 0.25, "unit": "cup", "notes": "well stirred", "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 3, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 1, "unit": "clove", "notes": "peeled", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground cumin", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "ice water", "quantity": 3, "unit": "tbsp", "notes": "as needed", "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Blend tahini and lemon juice in a food processor for 1 minute until pale and whipped.",
+      "Add garlic, cumin, salt, and half the olive oil; process briefly to combine.",
+      "Add chickpeas and blend until smooth, streaming in ice water a tablespoon at a time for a fluffy texture.",
+      "Spoon into a serving bowl, swirl the surface with a spoon, and drizzle with remaining olive oil."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 150,
+      "protein": 5,
+      "carbohydrates": 12,
+      "fat": 10,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "peanut-banana-toast",
+    "name": "Peanut Banana Toast",
+    "description": "Warm whole-wheat toast layered with creamy natural peanut butter, sweet sliced banana, cinnamon, and a light pinch of salt.",
+    "category": "snack",
+    "cuisine": "american",
+    "difficulty": "easy",
+    "prepTime": 5,
+    "cookingTime": 3,
+    "servings": 1,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free"],
+    "allergens": ["gluten", "peanuts"],
+    "ingredients": [
+      { "ingredientId": null, "name": "whole-wheat bread", "quantity": 2, "unit": "slice", "notes": null, "required": true },
+      { "ingredientId": null, "name": "natural peanut butter", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ripe banana", "quantity": 1, "unit": "small", "notes": "sliced", "required": true },
+      { "ingredientId": null, "name": "ground cinnamon", "quantity": 0.25, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "a light pinch", "required": false }
+    ],
+    "instructions": [
+      "Toast the whole-wheat bread slices until crisp and lightly browned.",
+      "Spread natural peanut butter evenly over both warm slices.",
+      "Arrange sliced banana on top, dust lightly with cinnamon, and add a tiny pinch of salt before serving."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 380,
+      "protein": 13,
+      "carbohydrates": 47,
+      "fat": 17,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "dark-chocolate-chia-pudding",
+    "name": "Dark Chocolate Chia Pudding",
+    "description": "Chilled spoonable pudding made from chia seeds, light coconut milk, unsweetened cocoa powder, maple syrup, and vanilla.",
+    "category": "dessert",
+    "cuisine": "international",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 0,
+    "servings": 2,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "chia seeds", "quantity": 4, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "light coconut milk", "quantity": 1, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "unsweetened cocoa powder", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "maple syrup", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "vanilla extract", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "a pinch", "required": false }
+    ],
+    "instructions": [
+      "Whisk coconut milk, cocoa powder, maple syrup, vanilla extract, and salt until no cocoa lumps remain.",
+      "Stir in the chia seeds thoroughly, wait 5 minutes, and stir again to prevent clumping.",
+      "Divide between two small jars, cover, and refrigerate for at least 3 hours or overnight until thick and creamy."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 245,
+      "protein": 5,
+      "carbohydrates": 25,
+      "fat": 15,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "cardamom-rice-pudding",
+    "name": "Cardamom Rice Pudding",
+    "description": "Slow-simmered basmati rice pudding infused with crushed green cardamom, sweet raisins, and crunchy sliced almonds.",
+    "category": "dessert",
+    "cuisine": "indian",
+    "difficulty": "medium",
+    "prepTime": 10,
+    "cookingTime": 35,
+    "servings": 4,
+    "dietaryTags": ["vegetarian", "gluten-free"],
+    "allergens": ["dairy", "tree-nuts"],
+    "ingredients": [
+      { "ingredientId": null, "name": "basmati rice", "quantity": 0.33, "unit": "cup", "notes": "rinsed and soaked 15 min", "required": true },
+      { "ingredientId": null, "name": "whole milk", "quantity": 4, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "sugar", "quantity": 0.33, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "green cardamom pods", "quantity": 4, "unit": "pod", "notes": "lightly crushed", "required": true },
+      { "ingredientId": null, "name": "raisins", "quantity": 2, "unit": "tbsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "sliced almonds", "quantity": 2, "unit": "tbsp", "notes": null, "required": false }
+    ],
+    "instructions": [
+      "Bring milk to a gentle boil in a heavy-bottomed saucepan over medium heat, stirring often.",
+      "Drain the soaked rice and stir it into the milk along with the crushed cardamom pods.",
+      "Simmer on low heat for 25 to 30 minutes, scraping the bottom frequently, until the rice is soft and the milk thickens.",
+      "Stir in sugar, raisins, and half the almonds; simmer 5 more minutes until dissolved.",
+      "Serve warm or chilled, topped with the remaining sliced almonds."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 310,
+      "protein": 9,
+      "carbohydrates": 46,
+      "fat": 10,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "spiced-apple-crisp",
+    "name": "Spiced Apple Crisp",
+    "description": "Warm cinnamon-tossed apples baked under a golden, buttery oat and brown sugar streusel topping until tender and bubbling.",
+    "category": "dessert",
+    "cuisine": "american",
+    "difficulty": "hard",
+    "prepTime": 20,
+    "cookingTime": 40,
+    "servings": 6,
+    "dietaryTags": ["vegetarian", "nut-free"],
+    "allergens": ["gluten", "dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "baking apples", "quantity": 5, "unit": "medium", "notes": "peeled and sliced", "required": true },
+      { "ingredientId": null, "name": "rolled oats", "quantity": 0.75, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "all-purpose flour", "quantity": 0.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "brown sugar", "quantity": 0.5, "unit": "cup", "notes": "packed", "required": true },
+      { "ingredientId": null, "name": "unsalted butter", "quantity": 0.33, "unit": "cup", "notes": "cold and cubed", "required": true },
+      { "ingredientId": null, "name": "ground cinnamon", "quantity": 1.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground nutmeg", "quantity": 0.25, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": 0.25, "unit": "tsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Preheat the oven to 180 C (350 F) and lightly grease a medium baking dish.",
+      "Toss sliced apples with lemon juice, 2 tablespoons of the brown sugar, half the cinnamon, and 1 tablespoon of flour.",
+      "Spread the apple mixture evenly inside the baking dish.",
+      "In a bowl, combine oats, remaining flour, remaining brown sugar, remaining cinnamon, nutmeg, and salt.",
+      "Cut in the cold cubed butter with fingertips until coarse crumbs form, then scatter over the apples.",
+      "Bake 35 to 40 minutes until the apples bubble and the topping is crisp and deep golden; rest 10 minutes before serving."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 295,
+      "protein": 3,
+      "carbohydrates": 46,
+      "fat": 12,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "ginger-mint-lime-cooler",
+    "name": "Ginger Mint Lime Cooler",
+    "description": "Crisp, sparkling refresher muddled with fresh mint, grated ginger, lime juice, and lightly sweetened chilled water.",
+    "category": "beverage",
+    "cuisine": "international",
+    "difficulty": "easy",
+    "prepTime": 8,
+    "cookingTime": 0,
+    "servings": 2,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "sparkling water", "quantity": 2, "unit": "cup", "notes": "chilled", "required": true },
+      { "ingredientId": null, "name": "lime juice", "quantity": 3, "unit": "tbsp", "notes": "freshly squeezed", "required": true },
+      { "ingredientId": null, "name": "fresh mint leaves", "quantity": 12, "unit": "leaf", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1, "unit": "tsp", "notes": "finely grated", "required": true },
+      { "ingredientId": null, "name": "cane sugar", "quantity": 1, "unit": "tbsp", "notes": "or to taste", "required": false },
+      { "ingredientId": null, "name": "ice cubes", "quantity": 1, "unit": "cup", "notes": null, "required": false }
+    ],
+    "instructions": [
+      "Gently muddle mint leaves, grated ginger, cane sugar, and lime juice in the bottom of a pitcher.",
+      "Let stand for 3 minutes so the ginger and mint infuse the juice.",
+      "Fill two tall glasses with ice, strain the infused lime base evenly into each glass, and top with chilled sparkling water."
+    ],
+    "nutrition": null,
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "masala-spiced-chai",
+    "name": "Masala Spiced Chai",
+    "description": "Fragrant simmered black tea brewed with crushed ginger, green cardamom, cinnamon, cloves, and creamy whole milk.",
+    "category": "beverage",
+    "cuisine": "indian",
+    "difficulty": "easy",
+    "prepTime": 5,
+    "cookingTime": 10,
+    "servings": 2,
+    "dietaryTags": ["vegetarian", "gluten-free", "nut-free"],
+    "allergens": ["dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "water", "quantity": 1, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "whole milk", "quantity": 1, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "loose black tea", "quantity": 2, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1, "unit": "tbsp", "notes": "crushed", "required": true },
+      { "ingredientId": null, "name": "green cardamom pods", "quantity": 3, "unit": "pod", "notes": "crushed", "required": true },
+      { "ingredientId": null, "name": "cinnamon stick", "quantity": 0.5, "unit": "stick", "notes": null, "required": false },
+      { "ingredientId": null, "name": "whole cloves", "quantity": 2, "unit": "clove", "notes": null, "required": false },
+      { "ingredientId": null, "name": "sugar", "quantity": 2, "unit": "tsp", "notes": "or to taste", "required": false }
+    ],
+    "instructions": [
+      "Simmer water with crushed ginger, cardamom pods, cinnamon stick, and cloves in a saucepan for 3 minutes.",
+      "Add the black tea leaves and simmer 2 minutes until deeply aromatic.",
+      "Pour in the milk and sugar, bring to a gentle simmer, and cook 3 more minutes without boiling over.",
+      "Strain carefully into two warm mugs and serve immediately."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 95,
+      "protein": 4,
+      "carbohydrates": 11,
+      "fat": 4,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "iced-matcha-soy-latte",
+    "name": "Iced Matcha Soy Latte",
+    "description": "Vibrant whisked green tea layered over chilled unsweetened soy milk and ice with a subtle touch of maple syrup.",
+    "category": "beverage",
+    "cuisine": "japanese",
+    "difficulty": "easy",
+    "prepTime": 5,
+    "cookingTime": 0,
+    "servings": 1,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["soy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "matcha powder", "quantity": 1, "unit": "tsp", "notes": "sifted", "required": true },
+      { "ingredientId": null, "name": "hot water", "quantity": 3, "unit": "tbsp", "notes": "about 80 C", "required": true },
+      { "ingredientId": null, "name": "unsweetened soy milk", "quantity": 0.75, "unit": "cup", "notes": "chilled", "required": true },
+      { "ingredientId": null, "name": "maple syrup", "quantity": 1.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "ice cubes", "quantity": 1, "unit": "cup", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Place sifted matcha powder in a small bowl and add hot water.",
+      "Whisk briskly until smooth and frothy with no dry pockets.",
+      "Fill a glass with ice, pour in the chilled soy milk and maple syrup, and slowly pour the whisked matcha over top."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 90,
+      "protein": 6,
+      "carbohydrates": 10,
+      "fat": 3,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "roasted-carrot-ginger-soup",
+    "name": "Roasted Carrot Ginger Soup",
+    "description": "Velvety blended soup combining caramelized oven-roasted carrots, sweet onion, bright ginger, vegetable broth, and light coconut milk.",
+    "category": "soup",
+    "cuisine": "european",
+    "difficulty": "medium",
+    "prepTime": 15,
+    "cookingTime": 35,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "carrots", "quantity": 500, "unit": "g", "notes": "peeled and chopped", "required": true },
+      { "ingredientId": null, "name": "yellow onion", "quantity": 1, "unit": "medium", "notes": "quartered", "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 3, "unit": "clove", "notes": "unpeeled", "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1.5, "unit": "tbsp", "notes": "grated", "required": true },
+      { "ingredientId": null, "name": "vegetable broth", "quantity": 3, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "light coconut milk", "quantity": 0.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true },
+      { "ingredientId": null, "name": "black pepper", "quantity": null, "unit": null, "notes": "to taste", "required": false }
+    ],
+    "instructions": [
+      "Preheat the oven to 200 C (400 F). Toss carrots, onion, and garlic cloves with olive oil and salt on a baking tray.",
+      "Roast for 25 minutes until the carrots are tender and lightly caramelized at the edges.",
+      "Squeeze the roasted garlic from its skins into a pot with the carrots, onion, grated ginger, and vegetable broth.",
+      "Bring to a gentle simmer for 5 minutes, then blend carefully until completely smooth.",
+      "Stir in the light coconut milk, adjust salt and black pepper, and warm through before ladling into bowls."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 185,
+      "protein": 3,
+      "carbohydrates": 20,
+      "fat": 11,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "hearty-lentil-vegetable-soup",
+    "name": "Hearty Lentil Vegetable Soup",
+    "description": "Wholesome one-pot soup filled with brown lentils, carrots, celery, tomatoes, thyme, and aromatic herbs in a savory broth.",
+    "category": "soup",
+    "cuisine": "mediterranean",
+    "difficulty": "medium",
+    "prepTime": 15,
+    "cookingTime": 40,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "brown lentils", "quantity": 1, "unit": "cup", "notes": "rinsed", "required": true },
+      { "ingredientId": null, "name": "carrots", "quantity": 2, "unit": "medium", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "celery stalks", "quantity": 2, "unit": "stalk", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "yellow onion", "quantity": 1, "unit": "medium", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "diced tomatoes", "quantity": 1, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 3, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "vegetable broth", "quantity": 4, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "dried thyme", "quantity": 0.75, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "bay leaf", "quantity": 1, "unit": "leaf", "notes": null, "required": false },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Heat olive oil in a large pot over medium heat and saute onion, carrots, and celery for 6 minutes until softened.",
+      "Stir in garlic and thyme and cook for 1 minute until fragrant.",
+      "Add brown lentils, diced tomatoes, vegetable broth, and bay leaf; bring to a boil.",
+      "Reduce heat, partially cover, and simmer 30 to 35 minutes until the lentils are tender.",
+      "Remove the bay leaf, season with salt, and serve hot."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 270,
+      "protein": 14,
+      "carbohydrates": 42,
+      "fat": 6,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "chicken-sweet-corn-soup",
+    "name": "Chicken Sweet Corn Soup",
+    "description": "Silky, warming broth brimming with shredded chicken, sweet golden corn, delicate egg ribbons, ginger, and toasted sesame oil.",
+    "category": "soup",
+    "cuisine": "chinese",
+    "difficulty": "medium",
+    "prepTime": 10,
+    "cookingTime": 20,
+    "servings": 3,
+    "dietaryTags": ["non-vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["eggs", "soy", "sesame"],
+    "ingredients": [
+      { "ingredientId": null, "name": "chicken breast", "quantity": 180, "unit": "g", "notes": "finely diced", "required": true },
+      { "ingredientId": null, "name": "sweet corn kernels", "quantity": 1.25, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "chicken broth", "quantity": 3.5, "unit": "cup", "notes": "low-sodium", "required": true },
+      { "ingredientId": null, "name": "egg", "quantity": 1, "unit": "large", "notes": "lightly beaten", "required": true },
+      { "ingredientId": null, "name": "fresh ginger", "quantity": 1, "unit": "tbsp", "notes": "finely minced", "required": true },
+      { "ingredientId": null, "name": "cornstarch", "quantity": 1.5, "unit": "tbsp", "notes": "mixed with 2 tbsp cold water", "required": true },
+      { "ingredientId": null, "name": "gluten-free tamari", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "toasted sesame oil", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "scallions", "quantity": 2, "unit": "stalk", "notes": "thinly sliced", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Bring chicken broth, minced ginger, and tamari to a gentle simmer in a medium pot.",
+      "Add diced chicken and sweet corn; simmer 8 to 10 minutes until the chicken is fully cooked.",
+      "Stir the cornstarch slurry in gradually while simmering until the broth turns lightly glossy and thickened.",
+      "Reduce heat to low and drizzle in the beaten egg in a thin stream while stirring slowly to form delicate ribbons.",
+      "Season with salt, drizzle with sesame oil, garnish with sliced scallions, and serve warm."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 215,
+      "protein": 21,
+      "carbohydrates": 21,
+      "fat": 5,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "cucumber-tomato-herb-salad",
+    "name": "Cucumber Tomato Herb Salad",
+    "description": "Refreshing chopped salad of crisp cucumber, ripe tomatoes, red onion, fresh parsley, and mint dressed in bright lemon olive oil.",
+    "category": "salad",
+    "cuisine": "mediterranean",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 0,
+    "servings": 3,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "cucumber", "quantity": 1, "unit": "large", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "ripe tomatoes", "quantity": 2, "unit": "medium", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "red onion", "quantity": 0.25, "unit": "small", "notes": "finely diced", "required": true },
+      { "ingredientId": null, "name": "fresh parsley", "quantity": 0.25, "unit": "cup", "notes": "chopped", "required": true },
+      { "ingredientId": null, "name": "fresh mint", "quantity": 2, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "olive oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "lemon juice", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "sumac", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Combine diced cucumber, tomatoes, red onion, parsley, and mint in a large mixing bowl.",
+      "Whisk olive oil, lemon juice, sumac, and salt in a small cup.",
+      "Pour the dressing over the chopped vegetables, toss gently, and serve right away while crisp."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 115,
+      "protein": 2,
+      "carbohydrates": 8,
+      "fat": 9,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "greek-feta-olive-salad",
+    "name": "Greek Feta Olive Salad",
+    "description": "Classic village-style salad with crunchy cucumber, juicy tomatoes, kalamata olives, red onion, crumbled feta, and dried oregano.",
+    "category": "salad",
+    "cuisine": "greek",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 0,
+    "servings": 2,
+    "dietaryTags": ["vegetarian", "gluten-free", "nut-free"],
+    "allergens": ["dairy"],
+    "ingredients": [
+      { "ingredientId": null, "name": "cucumber", "quantity": 1, "unit": "medium", "notes": "cut into half-moons", "required": true },
+      { "ingredientId": null, "name": "tomatoes", "quantity": 2, "unit": "medium", "notes": "cut into wedges", "required": true },
+      { "ingredientId": null, "name": "red onion", "quantity": 0.25, "unit": "small", "notes": "thinly sliced", "required": true },
+      { "ingredientId": null, "name": "kalamata olives", "quantity": 0.33, "unit": "cup", "notes": "pitted", "required": true },
+      { "ingredientId": null, "name": "feta cheese", "quantity": 75, "unit": "g", "notes": "crumbled or cubed", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "red wine vinegar", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "dried oregano", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": false }
+    ],
+    "instructions": [
+      "Arrange cucumber, tomato wedges, sliced red onion, and kalamata olives in a wide shallow bowl.",
+      "Scatter or place the feta cheese over the vegetables.",
+      "Drizzle with olive oil and red wine vinegar, sprinkle with dried oregano and a light pinch of salt, and toss softly."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 285,
+      "protein": 7,
+      "carbohydrates": 12,
+      "fat": 24,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "warm-quinoa-avocado-salad",
+    "name": "Warm Quinoa Avocado Salad",
+    "description": "Hearty protein-rich salad combining fluffy warm quinoa, black beans, sweet corn, ripe avocado, lime juice, cumin, and cilantro.",
+    "category": "salad",
+    "cuisine": "mexican",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 15,
+    "servings": 3,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "quinoa", "quantity": 0.75, "unit": "cup", "notes": "rinsed", "required": true },
+      { "ingredientId": null, "name": "water", "quantity": 1.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "canned black beans", "quantity": 0.75, "unit": "cup", "notes": "rinsed and drained", "required": true },
+      { "ingredientId": null, "name": "sweet corn kernels", "quantity": 0.5, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "avocado", "quantity": 1, "unit": "medium", "notes": "diced", "required": true },
+      { "ingredientId": null, "name": "cherry tomatoes", "quantity": 0.5, "unit": "cup", "notes": "halved", "required": true },
+      { "ingredientId": null, "name": "lime juice", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "ground cumin", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "fresh cilantro", "quantity": 3, "unit": "tbsp", "notes": "chopped", "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": null, "unit": null, "notes": "to taste", "required": true }
+    ],
+    "instructions": [
+      "Simmer rinsed quinoa in water with a pinch of salt for 15 minutes until tender; fluff with a fork.",
+      "Fold in the black beans, sweet corn, and cherry tomatoes while the quinoa is still warm.",
+      "Whisk lime juice, olive oil, cumin, and salt, then drizzle over the bowl.",
+      "Gently fold in the diced avocado and chopped cilantro right before serving."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 355,
+      "protein": 11,
+      "carbohydrates": 45,
+      "fat": 16,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "garlic-herb-roasted-potatoes",
+    "name": "Garlic Herb Roasted Potatoes",
+    "description": "Crispy-edged oven-roasted baby potatoes coated in olive oil, rosemary, thyme, paprika, and garlic powder.",
+    "category": "side",
+    "cuisine": "european",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 35,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "baby potatoes", "quantity": 600, "unit": "g", "notes": "halved", "required": true },
+      { "ingredientId": null, "name": "olive oil", "quantity": 2, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic powder", "quantity": 0.75, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "dried rosemary", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "dried thyme", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "paprika", "quantity": 0.5, "unit": "tsp", "notes": null, "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": 0.75, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "black pepper", "quantity": 0.25, "unit": "tsp", "notes": null, "required": false }
+    ],
+    "instructions": [
+      "Preheat the oven to 210 C (410 F).",
+      "Toss halved baby potatoes with olive oil, garlic powder, rosemary, thyme, paprika, salt, and black pepper.",
+      "Arrange cut-side down on a baking sheet with space between pieces.",
+      "Roast 30 to 35 minutes until golden brown and fork-tender, turning once midway."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 180,
+      "protein": 3,
+      "carbohydrates": 27,
+      "fat": 7,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "jeera-cumin-basmati-rice",
+    "name": "Jeera Cumin Basmati Rice",
+    "description": "Light, fluffy long-grain basmati rice gently scented with toasted cumin seeds and a fragrant bay leaf.",
+    "category": "side",
+    "cuisine": "indian",
+    "difficulty": "easy",
+    "prepTime": 10,
+    "cookingTime": 15,
+    "servings": 4,
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": [],
+    "ingredients": [
+      { "ingredientId": null, "name": "basmati rice", "quantity": 1, "unit": "cup", "notes": "rinsed until clear", "required": true },
+      { "ingredientId": null, "name": "water", "quantity": 2, "unit": "cup", "notes": null, "required": true },
+      { "ingredientId": null, "name": "vegetable oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "cumin seeds", "quantity": 1, "unit": "tsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "bay leaf", "quantity": 1, "unit": "leaf", "notes": null, "required": false },
+      { "ingredientId": null, "name": "salt", "quantity": 0.5, "unit": "tsp", "notes": null, "required": true }
+    ],
+    "instructions": [
+      "Heat oil in a covered saucepan over medium heat; add cumin seeds and bay leaf and toast until aromatic.",
+      "Add drained basmati rice and stir gently for 1 minute to coat the grains.",
+      "Pour in the water and salt, bring to a boil, then lower heat to the lowest setting and cover tightly.",
+      "Simmer undisturbed for 12 minutes, remove from heat, and let rest covered for 5 minutes before fluffing with a fork."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 205,
+      "protein": 4,
+      "carbohydrates": 38,
+      "fat": 4,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  },
+  {
+    "slug": "honey-sesame-glazed-green-beans",
+    "name": "Honey Sesame Glazed Green Beans",
+    "description": "Crisp-tender skillet green beans tossed in a savory-sweet garlic, honey, and gluten-free tamari glaze topped with toasted sesame seeds.",
+    "category": "side",
+    "cuisine": "asian",
+    "difficulty": "easy",
+    "prepTime": 8,
+    "cookingTime": 10,
+    "servings": 3,
+    "dietaryTags": ["vegetarian", "dairy-free", "gluten-free", "nut-free"],
+    "allergens": ["soy", "sesame"],
+    "ingredients": [
+      { "ingredientId": null, "name": "fresh green beans", "quantity": 350, "unit": "g", "notes": "trimmed", "required": true },
+      { "ingredientId": null, "name": "gluten-free tamari", "quantity": 1.5, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "honey", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "garlic", "quantity": 2, "unit": "clove", "notes": "minced", "required": true },
+      { "ingredientId": null, "name": "toasted sesame oil", "quantity": 1, "unit": "tbsp", "notes": null, "required": true },
+      { "ingredientId": null, "name": "sesame seeds", "quantity": 1.5, "unit": "tsp", "notes": "toasted", "required": false },
+      { "ingredientId": null, "name": "red pepper flakes", "quantity": 0.25, "unit": "tsp", "notes": null, "required": false }
+    ],
+    "instructions": [
+      "Whisk tamari, honey, and red pepper flakes together in a small bowl.",
+      "Heat sesame oil in a wide skillet over medium-high heat and cook the trimmed green beans for 5 to 6 minutes until blistered in spots.",
+      "Add minced garlic and toss for 30 seconds until fragrant.",
+      "Pour in the honey-tamari mixture and toss 1 to 2 minutes until glazed; sprinkle with toasted sesame seeds and serve."
+    ],
+    "nutrition": {
+      "perServing": true,
+      "calories": 120,
+      "protein": 3,
+      "carbohydrates": 16,
+      "fat": 5,
+      "source": "PantryAI estimate"
+    },
+    "imageUrl": null,
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "createdBy": null,
+    "isCurated": true,
+    "isPublished": true
+  }
+]

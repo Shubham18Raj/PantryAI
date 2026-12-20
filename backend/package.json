@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1 tests/**/*.test.js",
-    "cleanup:deleting-accounts": "node src/scripts/cleanupDeletingAccounts.js"
+    "cleanup:deleting-accounts": "node src/scripts/cleanupDeletingAccounts.js",
+    "seed:recipes": "node src/scripts/seedRecipes.js"
   },
   "keywords": [
     "pantryai",

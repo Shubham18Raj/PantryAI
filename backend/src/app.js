@@ -6,6 +6,7 @@ const config = require("./config/env");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
+const recipeRoutes = require("./routes/recipeRoutes");
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.get("/", (req, res) => {
 
 // Mount API routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/recipes", recipeRoutes);
 
 // Handle unknown routes and centralize error responses (must be registered last)
 app.use(notFound);

@@ -79,7 +79,10 @@ Public values only — never place secrets in `VITE_*` variables:
 
 1. Start MongoDB Community Server (with WiredTiger cache capped at ~1–2 GB).
 2. *(Optional)* Start Ollama with `qwen3:1.7b` if testing AI endpoints; verify `127.0.0.1:11434` binding.
-3. Run the CLI seed script (once implemented in Phase 3) to load curated ingredients and recipes idempotently.
+3. Load the curated recipe dataset idempotently into the local development database (`pantryai`):
+   - Dry run (validates dataset and reports planned inserts/updates without writing): `npm --prefix backend run seed:recipes -- --dry-run`
+   - Apply curated seed: `npm --prefix backend run seed:recipes`
+   - The script refuses to run when `NODE_ENV=production`, rejects non-local hosts or unexpected database names, and aborts before writing if any slug conflicts with a non-curated (`isCurated: false`) recipe. *(No production override flag is provided.)*
 4. Start the Node.js + Express backend (`http://localhost:5000/api/v1`). On startup (outside `NODE_ENV=test`), a non-blocking recovery sweep finishes any stale `accountStatus: "deleting"` accounts. Run manually anytime via `npm --prefix backend run cleanup:deleting-accounts`.
 5. Start the React + Vite frontend (`http://localhost:5173`).
 
@@ -130,7 +133,7 @@ Matches [System Architecture §13](architecture/SYSTEM_ARCHITECTURE.md#13-unifie
 
 ## 10. Current Status
 
-PantryAI is in **Phase 3 — Backend core & authentication implementation**. Express setup, MongoDB connection, `User` and `Session` models, auth APIs (`/register`, `/login`, `/refresh`, `/logout`, `GET /me`), rate limiting, CSRF checks, and automated unit/integration tests are implemented in `backend/`. Frontend and remaining MVP feature modules have not started yet.
+PantryAI is in **Phase 3 — Backend core, authentication, and recipe catalog implementation**. Express setup, MongoDB connection, `User`/`Session`/`SessionLock`/`Recipe` models, auth & profile APIs (`/api/v1/auth/*`), public read-only recipe APIs (`/api/v1/recipes`, `/search`, `/:id`), curated recipe seed script (`npm run seed:recipes`), rate limiting, CSRF checks, and automated unit/integration tests are implemented in `backend/`. Frontend and remaining MVP feature modules have not started yet.
 
 ---
 

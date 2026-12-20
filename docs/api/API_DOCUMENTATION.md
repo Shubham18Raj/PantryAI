@@ -264,92 +264,167 @@ Base path: `/api/v1/ingredients`
 
 Base path: `/api/v1/recipes`
 
-In MVP, recipes are curated and preloaded via seed script or `admin` operations. **No community recipe publishing in MVP.**
+In MVP, recipes are curated and preloaded via the idempotent CLI seed script (`npm run seed:recipes`). **No community recipe publishing or admin write routes are implemented in this milestone.** All three implemented endpoints below are public, read-only, rate-limited under the general `/api/v1` limiter (`100` requests / `15` minutes per IP), and return only published recipes (`isPublished: true`).
 
-*(Register `/search` and `/recommend` before `/:id`.)*
+*(Route ordering: `/search` is registered before `/:id` so it is never captured as an ID parameter.)*
+
+### Implemented Endpoints
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| GET | `/` | List published curated recipes (paginated, filterable) | No | Public | 200 |
-| GET | `/search` | Text + filter search (`?q=&cuisine=&difficulty=&maxTime=&diet=&excludeAllergens=&page=&limit=`) | No | Public | 200 |
-| POST | `/recommend` | Deterministic recipe matching & expiry-priority ranking | Conditional (`useInventory: true` requires auth) | Public / Owner | 200 |
-| GET | `/:id` | Get full recipe details, nutrition estimate, and aggregated `averageRating` / `reviewCount` | No | Public | 200 |
-| POST | `/` | Create a curated recipe | Yes | Admin | 201 |
-| PUT | `/:id` | Update a curated recipe | Yes | Admin | 200 |
-| DELETE | `/:id` | Soft-unpublish (`isPublished: false`) by default | Yes | Admin | 200 |
+| GET | `/` | List published recipes (paginated, filterable, sortable) | No | Public | 200 |
+| GET | `/search` | MongoDB `$text` search with the same filters, sorting, and pagination | No | Public | 200 |
+| GET | `/:id` | Get full details for a single published recipe | No | Public | 200 |
 
-### `POST /api/v1/recipes/recommend` Request
+### Planned / Deferred Endpoints *(Not Yet Implemented)*
+
+- `POST /api/v1/recipes/recommend` — deterministic ingredient matching & expiry-priority ranking (planned Phase 5).
+- `POST /api/v1/recipes`, `PUT /api/v1/recipes/:id`, `DELETE /api/v1/recipes/:id` — admin CRUD (deferred beyond current MVP milestone).
+
+### Query Parameters (`GET /` and `GET /search`)
+
+Unknown query keys, repeated single-value params (arrays), malformed integers, out-of-range values (never silently clamped), unsupported enums, and empty allergen entries are rejected with HTTP `400 VALIDATION_ERROR`.
+
+| Parameter | Type / Format | Required | Default | Rules |
+|---|---|---|---|---|
+| `q` | String | Required on `/search` only | — | Trimmed, 1–100 chars. Passed to MongoDB `$text: { $search: q }` (matches whole stemmed words only). |
+| `cuisine` | String | No | — | Trimmed, lowercased, 2–50 chars. Exact match. |
+| `category` | String | No | — | Trimmed, lowercased enum: `breakfast`, `lunch`, `dinner`, `snack`, `dessert`, `beverage`, `side`, `soup`, `salad`. |
+| `diet` | String | No | — | Trimmed, lowercased enum matching `User.preferences.diet`: `vegetarian`, `vegan`, `eggetarian`, `non-vegetarian`, `gluten-free`, `dairy-free`, `nut-free`. |
+| `difficulty` | String | No | — | Trimmed, lowercased enum: `easy`, `medium`, `hard`. |
+| `maxCookingTime` | Strict integer string | No | — | `0`–`1440` minutes (`cookingTime <= maxCookingTime`). |
+| `excludeAllergens` | Comma-separated string | No | — | Each trimmed/lowercased entry 2–40 chars (max 20 entries, deduplicated; empty entries rejected). Excludes recipes containing **any** listed allergen (`$nin`). |
+| `page` | Strict integer string | No | `1` | `1`–`1000`. |
+| `limit` | Strict integer string | No | `12` | `1`–`50`. |
+| `sort` | String | No | `newest` *(relevance on `/search` if omitted)* | Enum: `newest`, `cookingTime`, `name` (case-sensitive). |
+
+### Dietary Filter & Sorting Behavior
+
+- **Dietary hierarchy:**
+  - `diet=vegetarian` matches recipes tagged `vegetarian` **or** `vegan` (`{ dietaryTags: { $in: ["vegetarian", "vegan"] } }`).
+  - `diet=vegan` matches `vegan` recipes **only** (`{ dietaryTags: "vegan" }`) so dairy/honey vegetarian dishes are never returned.
+  - `diet=eggetarian` and all other dietary tags use **exact matching only**. `eggetarian` never automatically matches `vegetarian` or `vegan`, and vice versa.
+- **Sorting:**
+  - `GET /`: `newest` (`createdAt` desc, `_id` desc), `cookingTime` (`cookingTime` asc, `_id` asc), `name` (`name` asc, `_id` asc).
+  - `GET /search`: when `sort` is omitted, results rank by MongoDB `$meta: "textScore"` (`name` weight `5`, `description` weight `1`) with `createdAt: -1, _id: -1` tie-breakers. Passing `sort=newest`, `sort=cookingTime`, or `sort=name` explicitly overrides relevance sorting with the requested sort order.
+
+### Public Response Sanitization
+
+Even on lean queries, explicit projections and allowlist formatters ensure internal fields (`_id`, `__v`, `createdBy`, `isPublished`, and text-search `score`) are **never** exposed. `_id` is mapped to string `id`.
+
+### Example: `GET /api/v1/recipes?cuisine=indian&difficulty=easy&maxCookingTime=30&diet=vegetarian&excludeAllergens=peanuts,dairy&page=1&limit=12&sort=cookingTime`
+
+**200 OK**
 
 ```json
 {
-  "ingredientIds": ["65f1a2b3c4d5e6f7a8b9c0d1"],
-  "ingredients": ["potato", "onion"],
-  "useInventory": true,
-  "prioritizeExpiring": true,
-  "preferences": {
-    "maxCookingTime": 30,
-    "difficulty": "easy",
-    "diet": ["vegetarian"],
-    "allergies": ["peanuts"],
-    "cuisines": ["indian"]
-  },
-  "page": 1,
-  "limit": 20
+  "success": true,
+  "message": "Recipes retrieved successfully.",
+  "data": [
+    {
+      "id": "6765f1a2b3c4d5e6f7a8b9c0",
+      "slug": "quick-vegetable-poha",
+      "name": "Quick Vegetable Poha",
+      "description": "Light flattened rice tossed with mustard seeds, green peas, potato, turmeric, fresh lemon juice, and cilantro for a warm weekday breakfast.",
+      "category": "breakfast",
+      "cuisine": "indian",
+      "difficulty": "easy",
+      "prepTime": 10,
+      "cookingTime": 15,
+      "servings": 2,
+      "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
+      "allergens": [],
+      "imageUrl": null,
+      "isCurated": true,
+      "createdAt": "2026-12-20T10:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 12,
+    "total": 1,
+    "totalPages": 1
+  }
 }
 ```
 
-- **Deduplication & precedence:** When multiple sources are provided, the engine takes the **union** of `ingredientIds[]`, resolved `ingredients[]` (normalized/alias fallback), and non-expired inventory batches (`useInventory: true`, requires valid JWT), deduplicated by `ingredientId`.
-- **Quantity checks:** Run **only** for ingredients with known quantities from `useInventory: true` (comparing against recipe default `servings` in `canonicalUnit`).
-- **Diet & allergen merging:** `preferences` merges **per field** for authenticated users—omitting `preferences.allergies` preserves saved user allergies (explicitly sending `[]` is required to clear them for a single query). Diet hierarchy: `"vegan"` satisfies `"vegetarian"`, `"dairy-free"`, and `"eggetarian"`; `"gluten-free"` and `"nut-free"` match explicitly.
-- **Zero-required guard:** If `totalRequiredIngredients === 0`, return `coveragePercent: 0` (avoid divide-by-zero).
-- **Unresolved fallback terms:** Returned in `meta.unresolvedIngredients`.
+When no recipes match (or `total === 0`), the endpoint returns `200` with `data: []` and `meta.totalPages: 0`.
 
-### `POST /api/v1/recipes/recommend` Response Item Shape
+### Example: `GET /api/v1/recipes/:id`
+
+**200 OK**
 
 ```json
 {
-  "recipe": {
-    "_id": "ObjectId",
-    "name": "Vegetable Pulao",
+  "success": true,
+  "message": "Recipe retrieved successfully.",
+  "data": {
+    "id": "6765f1a2b3c4d5e6f7a8b9c0",
+    "slug": "quick-vegetable-poha",
+    "name": "Quick Vegetable Poha",
+    "description": "Light flattened rice tossed with mustard seeds, green peas, potato, turmeric, fresh lemon juice, and cilantro for a warm weekday breakfast.",
+    "category": "breakfast",
     "cuisine": "indian",
     "difficulty": "easy",
-    "cookingTime": 30,
+    "prepTime": 10,
+    "cookingTime": 15,
     "servings": 2,
-    "dietaryTags": ["vegetarian", "gluten-free"],
+    "dietaryTags": ["vegan", "vegetarian", "dairy-free", "gluten-free", "nut-free"],
     "allergens": [],
+    "imageUrl": null,
+    "isCurated": true,
+    "createdAt": "2026-12-20T10:00:00.000Z",
+    "ingredients": [
+      {
+        "ingredientId": null,
+        "name": "flattened rice",
+        "quantity": 1.5,
+        "unit": "cup",
+        "notes": "rinsed and drained",
+        "required": true
+      }
+    ],
+    "instructions": [
+      "Rinse the flattened rice briefly in a colander until softened and set aside to drain for 5 minutes."
+    ],
     "nutrition": {
       "perServing": true,
-      "calories": 350,
-      "protein": 8,
-      "carbohydrates": 60,
+      "calories": 265,
+      "protein": 5,
+      "carbohydrates": 42,
       "fat": 9,
-      "source": "curated-estimate"
-    }
-  },
-  "coveragePercent": 100,
-  "matchScore": 112,
-  "matchedIngredients": [
-    { "ingredientId": "ObjectId", "name": "Rice" },
-    { "ingredientId": "ObjectId", "name": "Potato" }
-  ],
-  "missingRequiredIngredients": [],
-  "insufficientQuantityIngredients": [
-    {
-      "ingredientId": "ObjectId",
-      "name": "Carrot",
-      "requiredQuantity": 2,
-      "availableQuantity": 1,
-      "unit": "piece",
-      "reason": "insufficient_quantity"
-    }
-  ],
-  "expiringIngredientsUsed": [
-    { "ingredientId": "ObjectId", "name": "Potato", "expiryDate": "2026-12-22T00:00:00.000Z" }
-  ]
+      "source": "PantryAI estimate"
+    },
+    "source": {
+      "name": "PantryAI Curated",
+      "url": null,
+      "license": "original",
+      "attribution": "Original recipe authored for PantryAI."
+    },
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  }
 }
 ```
 
-All scores and percentages are computed deterministically from actual recipe and inventory data. *(Exact expiry-priority bonus weights allow `matchScore` to exceed `100` and will be tuned in Phase 5.)*
+*(Optional fields `category`, `prepTime`, `imageUrl`, `nutrition`, `source`, `ingredients[].ingredientId`, `ingredients[].quantity`, `ingredients[].unit`, and `ingredients[].notes` may be `null` when unavailable.)*
+
+### Error Responses
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Invalid or unknown query parameters on `/` or `/search` (includes `errors: [{ field, message }]`). |
+| `400` | `INVALID_RESOURCE_ID` | `:id` is not a strict 24-character hex MongoDB `ObjectId`. |
+| `404` | `RECIPE_NOT_FOUND` | Recipe does not exist or has `isPublished: false`. |
+| `429` | `RATE_LIMIT_EXCEEDED` | General `/api/v1` IP rate limit exceeded. |
+| `500` | `INTERNAL_SERVER_ERROR` | Unexpected database/server error (details never leaked in production/test). |
+
+```json
+{
+  "success": false,
+  "message": "Recipe not found.",
+  "code": "RECIPE_NOT_FOUND"
+}
+```
 
 ## 7. Inventory APIs
 
