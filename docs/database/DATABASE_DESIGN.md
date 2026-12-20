@@ -3,7 +3,7 @@
 **Database:** MongoDB Community Server (ODM: **Mongoose**)
 **Database Name:** `pantryai` (test DB: `pantryai_test`)
 **Document Version:** 2.1
-**Status:** Finalized MVP Design (Pending Implementation)
+**Status:** Core Backend Schema Implemented; Frontend and Remaining Features In Progress
 **Date:** 2026-12-19
 
 ---
@@ -12,14 +12,14 @@
 
 PantryAI uses MongoDB as its primary application database. Local development caps the WiredTiger cache (~1–2 GB) so MongoDB shares 16 GB system RAM comfortably with Node.js, Vite, and optional Ollama.
 
-The database uses **ObjectId references** for independently managed entities and embeds small, tightly scoped structures (such as recipe ingredients and user inventory batches). Curated ingredient substitutions for MVP live in a versioned backend JSON configuration rather than a separate collection.
+The database uses **ObjectId references** for independently managed entities and embeds small, tightly scoped structures (such as recipe ingredient subdocuments). Curated ingredient substitutions for MVP live in a versioned backend JSON configuration rather than a separate collection.
 
-## 2. Planned MVP Collections (10)
+## 2. MVP Collections and Planned Extensions (10)
 
 1. `users`
 2. `ingredients`
 3. `recipes`
-4. `inventories`
+4. `pantryitems`
 5. `mealplans`
 6. `favorites`
 7. `reviews`
@@ -27,7 +27,7 @@ The database uses **ObjectId references** for independently managed entities and
 9. `conversations` *(optional AI chat thread metadata)*
 10. `chatmessages` *(optional AI chat messages)*
 
-**Mongoose** is the approved ODM for MVP (providing schema validation, explicit subdocument `_id`s, and index declarations). Application code has not started yet.
+**Mongoose** is the approved ODM for MVP (providing schema validation, explicit subdocument `_id`s, and index declarations). Backend implementation is in progress; this document describes the implemented MVP schema and planned extensions.
 
 ## 3. Canonical Conventions & Enums
 
@@ -35,7 +35,7 @@ All constrained values use **lowercase** strings for consistency across MongoDB,
 
 - `users.role`: `"user"` | `"admin"`
 - `users.accountStatus`: `"active"` | `"deleting"`
-- `inventories` computed expiry status (returned by `/expiring`): `"expired"` | `"expiring_soon"` | `"fresh"`
+- `pantryitems` computed expiry status (returned by `/expiring`): `"expired"` | `"expiring_soon"` | `"fresh"`
 - `ingredients.category`: `"vegetable"` | `"fruit"` | `"grain"` | `"legume"` | `"dairy"` | `"protein"` | `"spice"` | `"oil"` | `"condiment"` | `"herb"` | `"other"`
 - `ingredients.unitType`: `"mass"` | `"volume"` | `"count"`
 - `ingredients.canonicalUnit`: `"g"` | `"ml"` | `"piece"`
@@ -189,45 +189,45 @@ Field constraints & notes (matching `backend/src/models/Recipe.js`):
 - `prepTime`: optional/nullable integer `0`–`1440` minutes; `cookingTime`: required integer `0`–`1440` minutes; `servings`: required integer `1`–`50`.
 - `dietaryTags`: reuses the exact `User.preferences.diet` enum (lowercase, trimmed, deduplicated, default `[]`).
 - `allergens`: lowercase, trimmed, deduplicated strings (2–40 chars each, default `[]`).
-- `ingredients`: 1–100 subdocuments (`_id: false`): `ingredientId` nullable (`ref: "Ingredient"`, default `null` until the `Ingredient` model exists), required lowercase/trimmed `name` (1–100 chars), optional positive finite `quantity` (`null` default), optional non-empty lowercase/trimmed `unit` (max 30 chars, `null` default), optional `notes` (max 100 chars, `null` default), `required` (default `true`).
+- `ingredients`: 1–100 subdocuments (`_id: false`): `ingredientId` nullable (`ref: "Ingredient"`, default `null` to allow optional catalog linkage), required lowercase/trimmed `name` (1–100 chars), optional positive finite `quantity` (`null` default), optional non-empty lowercase/trimmed `unit` (max 30 chars, `null` default), optional `notes` (max 100 chars, `null` default), `required` (default `true`).
 - `instructions`: ordered array of 1–50 trimmed strings (3–1000 chars each).
 - `nutrition`: optional/nullable subdocument (`_id: false`) with `perServing` (default `true`), optional non-negative finite `calories`/`protein`/`carbohydrates`/`fat`, and optional `source` (max 120 chars, e.g., `"PantryAI estimate"`).
 - `imageUrl` and `source.url`: optional/nullable strings (max 500 chars) validated strictly as `http:` or `https:` URLs with a non-empty hostname.
 - `source`: optional/nullable subdocument (`_id: false`) with `name` (max 120), `url`, `license` (max 80), and `attribution` (max 300).
 - `createdBy`: nullable `ObjectId` (`ref: "User"`, stripped by `toJSON` and omitted from public API projections). `isCurated` and `isPublished` default to `true`.
 - **Dietary hierarchy for filtering:** `diet=vegetarian` matches recipes tagged `"vegetarian"` **or** `"vegan"`. `diet=vegan` matches `"vegan"` recipes **only** (vegetarian dairy/honey dishes are never returned for vegan queries). `"eggetarian"` and all other dietary tags match **exactly** — `"eggetarian"` never matches `"vegetarian"` or `"vegan"`.
-- Future `Ingredient` linkage: `ingredients[].ingredientId` remains nullable until the `Ingredient` model is implemented; `averageRating`/`reviewCount` remain planned post-Recipe features.
+- `Ingredient` linkage and ratings: `Ingredient` is implemented, while `ingredients[].ingredientId` remains nullable where applicable in the existing recipe data/model design. Review summaries (`averageRating` and `reviewCount`) are dynamically aggregated on read from the `reviews` collection rather than stored on `Recipe`.
 
-### 4.4 `inventories`
+### 4.4 `pantryitems` *(Implemented — supersedes legacy `inventories` draft)*
 
-Stores each user's kitchen inventory as separate dated batches inside a single user document.
+Stores each user's pantry inventory with one document per `(userId, ingredientId)` pair (`backend/src/models/PantryItem.js`, collection `pantryitems`, `timestamps: true`).
 
 ```json
 {
   "_id": "ObjectId",
   "userId": "ObjectId",
-  "items": [
-    {
-      "_id": "ObjectId",
-      "ingredientId": "ObjectId",
-      "quantity": 2,
-      "unit": "kg",
-      "expiryDate": "Date",
-      "addedAt": "Date"
-    }
-  ],
+  "ingredientId": "ObjectId",
+  "quantity": 2,
+  "unit": "kg",
+  "expiryDate": "2027-01-10T00:00:00.000Z",
+  "lowStockThreshold": 0.5,
+  "notes": "Organic bag",
+  "createdAt": "Date",
   "updatedAt": "Date"
 }
 ```
 
-Batch & Expiry Rules:
-- Every user has at most one `inventories` document (`userId` unique).
-- Each array element carries an explicit `_id` so `PUT`/`DELETE /api/v1/inventory/items/:id` targets the exact batch.
-- `quantity` must be strictly greater than `0`. `unit` must exist in the referenced ingredient's `unitConversions` (or equal `canonicalUnit`).
-- `expiryDate` is optional (`null` allowed for shelf-stable items like salt/oil). When provided, normalize to UTC calendar date (`YYYY-MM-DDT00:00:00.000Z`).
-- **Expiry boundary:** A batch is **usable through the end of its expiry calendar day (`23:59:59.999Z`)** and classified `"expired"` starting `00:00:00.000Z` the following UTC day. Batches expiring within `EXPIRING_SOON_DAYS` (default `7`) are classified `"expiring_soon"`; later or `null` dates are `"fresh"`.
-- Adding the same `ingredientId` with a different expiry date creates a **separate batch** rather than overwriting existing items.
-- During recipe matching, non-expired batches sharing an `ingredientId` are summed in `canonicalUnit`, and the earliest `expiryDate` determines expiry-priority ranking (FEFO: first-expired, first-out). Expired batches are excluded from matching and surfaced in `/expiring`.
+Field constraints & rules (matching `backend/src/models/PantryItem.js`):
+- `userId`: required `ObjectId` (`ref: "User"`), `immutable: true`.
+- `ingredientId`: required `ObjectId` (`ref: "Ingredient"`), `immutable: true`.
+- `quantity`: required finite number, strictly `> 0` and `<= 1,000,000`.
+- `unit`: required lowercase trimmed string (`1–30` chars, normalized via `normalizeUnit`).
+- `expiryDate`: optional nullable `Date`, normalized to UTC calendar midnight (`YYYY-MM-DDT00:00:00.000Z`) via `normalizeExpiryDate` (rejects impossible/rollover dates and unsupported types). Past dates are allowed so users can track expired stock.
+- `lowStockThreshold`: optional nullable finite number `>= 0`, interpreted in the same unit as `quantity` (`null` disables low-stock alerts).
+- `notes`: optional nullable trimmed string, max `200` chars.
+- `toJSON` strips `__v`.
+- **Expiry boundary:** Items remain usable through `23:59:59.999Z` of their `expiryDate` UTC day and are classified `"expired"` starting `00:00:00.000Z` the following UTC day.
+- **Indexes:** Unique `(userId, ingredientId)` (`pantry_user_ingredient_unique`); partial `(userId, expiryDate)` where `expiryDate` has `$type: "date"` (`pantry_user_expiry_idx`); `(ingredientId)` (`pantry_ingredient_ref_idx`); `(userId, updatedAt: -1, _id: -1)` (`pantry_user_updated_idx`).
 
 ### 4.5 `mealplans` *(Implemented)*
 
@@ -273,7 +273,9 @@ Field constraints & notes (matching `backend/src/models/MealPlan.js`):
 - Updating `startDate`/`endDate` rejects ranges that would orphan existing scheduled meals (`409 MEAL_PLAN_DATE_CONFLICT`).
 - `toJSON` strips `__v`.
 
-### 4.6 `favorites`
+### 4.6 `favorites` *(Implemented)*
+
+Stores immutable user-saved recipe bookmarks (`backend/src/models/Favorite.js`, collection `favorites`, `timestamps: { createdAt: true, updatedAt: false }`).
 
 ```json
 {
@@ -284,9 +286,19 @@ Field constraints & notes (matching `backend/src/models/MealPlan.js`):
 }
 ```
 
-Unique compound index on `(userId, recipeId)`.
+Field constraints & notes (matching `backend/src/models/Favorite.js`):
+- `userId`: required `ObjectId` (`ref: "User"`), `immutable: true`.
+- `recipeId`: required `ObjectId` (`ref: "Recipe"`), `immutable: true`.
+- `createdAt` timestamp only (no `updatedAt`).
+- `toJSON` strips `__v`.
+- **Indexes:**
+  - Unique `(userId, recipeId)` (`favorite_user_recipe_unique`)
+  - `(userId, createdAt: -1, _id: -1)` (`favorite_user_created_idx`)
+  - `(recipeId)` (`favorite_recipe_ref_idx`)
 
-### 4.7 `reviews`
+### 4.7 `reviews` *(Implemented)*
+
+Stores user recipe ratings and optional comments (`backend/src/models/Review.js`, collection `reviews`, `timestamps: true`).
 
 ```json
 {
@@ -300,9 +312,19 @@ Unique compound index on `(userId, recipeId)`.
 }
 ```
 
-Notes:
-- `rating` is an integer between `1` and `5`.
-- Unique compound index on `(userId, recipeId)` enforces one review per user per recipe; updates replace the user's existing review.
+Field constraints & notes (matching `backend/src/models/Review.js`):
+- `userId`: required `ObjectId` (`ref: "User"`), `immutable: true`.
+- `recipeId`: required `ObjectId` (`ref: "Recipe"`), `immutable: true`.
+- `rating`: required `Number`, strict integer `1–5`. A custom `normalizeRatingInput` setter rejects non-number inputs (such as `"5"`, booleans, `null`, and objects) by returning `NaN` so Mongoose does not silently coerce them.
+- `comment`: optional nullable `String` (`default: null`), trimmed via `normalizeComment`; empty and whitespace-only strings (plus `null`/`undefined`) normalize to `null`, maximum `1000` characters.
+- `timestamps: true` (`createdAt` and `updatedAt`).
+- `toJSON` strips `__v`.
+- **Dynamic rating aggregation:** No `averageRating` or `reviewCount` fields are stored on `Recipe`; summary statistics are computed dynamically on read via MongoDB aggregation on `reviews`.
+- **Indexes:**
+  - Unique `(userId, recipeId)` (`review_user_recipe_unique`)
+  - `(recipeId, createdAt: -1, _id: -1)` (`review_recipe_created_idx`)
+  - `(recipeId, rating: -1, createdAt: -1, _id: -1)` (`review_recipe_rating_idx`)
+  - `(userId, createdAt: -1, _id: -1)` (`review_user_created_idx`)
 
 ### 4.8 `cookinghistory`
 
@@ -357,7 +379,7 @@ Deleting a conversation deletes all associated `chatmessages`.
 
 | Relationship | Type |
 |---|---|
-| User to Inventory | One-to-one |
+| User to Pantry Items | One-to-many (one document per ingredient) |
 | User to Meal Plans | One-to-many (one per week) |
 | User to Favorites | One-to-many |
 | User to Reviews | One-to-many (one per recipe) |
@@ -365,6 +387,7 @@ Deleting a conversation deletes all associated `chatmessages`.
 | User to Conversations | One-to-many |
 | Conversation to Chat Messages | One-to-many |
 | Recipe to Ingredients | Many-to-many (via `ingredients[].ingredientId`) |
+| Ingredient to Pantry Items | One-to-many |
 | Recipe to Reviews | One-to-many |
 | Recipe to Favorites | One-to-many |
 | Recipe to Cooking History | One-to-many |
@@ -374,7 +397,7 @@ Deleting a conversation deletes all associated `chatmessages`.
 
 ```mermaid
 erDiagram
-    USERS ||--o| INVENTORIES : owns
+    USERS ||--o{ PANTRYITEMS : owns
     USERS ||--o{ MEALPLANS : creates
     USERS ||--o{ FAVORITES : saves
     USERS ||--o{ REVIEWS : writes
@@ -389,7 +412,7 @@ erDiagram
     RECIPES ||--o{ MEALPLANS : planned_in
 
     RECIPES }o--o{ INGREDIENTS : contains
-    INVENTORIES }o--o{ INGREDIENTS : stores_batches
+    INGREDIENTS ||--o{ PANTRYITEMS : referenced_by
 ```
 
 ## 7. Indexing Strategy
@@ -398,11 +421,11 @@ erDiagram
 |---|---|
 | `users` | Unique `email`; index `accountStatus` (sparse/cleanup lookup) |
 | `ingredients` | Unique `normalizedName`; text index `(name, aliases)`; index `category`; multikey `aliases` |
-| `recipes` | Unique `slug` (`recipe_slug_unique`); text `(name, description)` with weights `{ name: 5, description: 1 }` (`recipe_text_search_idx`); `(isPublished, createdAt: -1, _id: -1)` (`recipe_published_created_idx`); `(isPublished, cuisine, difficulty, cookingTime)` (`recipe_filter_idx`); `(isPublished, category)` (`recipe_category_idx`); multikey `dietaryTags` (`recipe_dietary_tags_idx`); multikey `allergens` (`recipe_allergens_idx`). *(Deferred: `ingredients.ingredientId` index until `Ingredient` model exists.)* |
-| `inventories` | Unique `userId` |
+| `recipes` | Unique `slug` (`recipe_slug_unique`); text `(name, description)` with weights `{ name: 5, description: 1 }` (`recipe_text_search_idx`); `(isPublished, createdAt: -1, _id: -1)` (`recipe_published_created_idx`); `(isPublished, cuisine, difficulty, cookingTime)` (`recipe_filter_idx`); `(isPublished, category)` (`recipe_category_idx`); multikey `dietaryTags` (`recipe_dietary_tags_idx`); multikey `allergens` (`recipe_allergens_idx`). *(No dedicated index on `ingredients.ingredientId`; ingredient matching currently uses application-level resolution.)* |
+| `pantryitems` | Unique `(userId, ingredientId)` (`pantry_user_ingredient_unique`); partial `(userId, expiryDate)` where `$type: "date"` (`pantry_user_expiry_idx`); `(ingredientId)` (`pantry_ingredient_ref_idx`); `(userId, updatedAt: -1, _id: -1)` (`pantry_user_updated_idx`) |
 | `mealplans` | `(userId, startDate: -1, _id: -1)` (`mealplan_user_start_idx`); `(userId, endDate: 1)` (`mealplan_user_end_idx`) |
-| `favorites` | Unique `(userId, recipeId)` |
-| `reviews` | Unique `(userId, recipeId)`; index `(recipeId, createdAt)` |
+| `favorites` | Unique `(userId, recipeId)` (`favorite_user_recipe_unique`); `(userId, createdAt: -1, _id: -1)` (`favorite_user_created_idx`); `(recipeId)` (`favorite_recipe_ref_idx`) |
+| `reviews` | Unique `(userId, recipeId)` (`review_user_recipe_unique`); `(recipeId, createdAt: -1, _id: -1)` (`review_recipe_created_idx`); `(recipeId, rating: -1, createdAt: -1, _id: -1)` (`review_recipe_rating_idx`); `(userId, createdAt: -1, _id: -1)` (`review_user_created_idx`) |
 | `cookinghistory` | `(userId, cookedAt)` |
 | `conversations` | `(userId, updatedAt)` |
 | `chatmessages` | `(userId, conversationId, createdAt)` |
@@ -421,12 +444,12 @@ erDiagram
 
 ### Deletion & Integrity Rules
 - **Curated recipes:** Prefer soft-unpublishing (`isPublished: false`) over hard delete so `favorites`, `reviews`, `mealplans`, and `cookinghistory` references stay valid. If an admin hard-deletes a recipe, remove dependent `favorites`/`reviews` and handle missing recipe refs gracefully in history/meal plans.
-- **Ingredient deletion:** Block `DELETE /api/v1/ingredients/:id` if referenced by active `recipes` **or** any user's `inventories.items[]` (unless explicitly migrated/handled). Updating an ingredient's `name` or `allergens` propagates to affected recipes.
+- **Ingredient deletion:** Ingredient endpoints are currently read-only (no delete API is implemented). If an admin delete workflow is introduced later, block deletion when an ingredient is referenced by active `recipes` **or** any user's `pantryitems` document via `ingredientId` (unless explicitly migrated/handled). Updating an ingredient's `name` or `allergens` should propagate to affected recipes.
 - **User account deletion (no MongoDB transactions required):** Uses ordered, idempotent cleanup suitable for standalone MongoDB Community Server (`backend/src/services/accountCleanupService.js`):
   1. Under the per-user session lock, mark `users.accountStatus = "deleting"` and set `deletionStartedAt` (blocks logins, refreshes, and normal API access immediately).
-  2. Delete currently implemented dependent collections idempotently by `userId` in order: **`sessions` → `pantryitems` → `mealplans`**. *(Shared `recipes` and `ingredients` catalogs are never deleted.)*
+  2. Delete currently implemented dependent collections idempotently by `userId` in order: **`sessions` → `pantryitems` → `mealplans` → `favorites` → `reviews`**. *(Shared `recipes` and `ingredients` catalogs are never deleted.)*
   3. Delete the `users` document **last**.
-  4. **Retry/recovery:** If any step fails, the user remains locked in `accountStatus: "deleting"`; the non-blocking startup recovery sweep or `npm run cleanup:deleting-accounts` CLI script re-runs steps 2–3 safely until complete. *(Future collections such as `favorites`, `reviews`, `cookinghistory`, `conversations`, and `chatmessages` will be registered here only after their schemas exist.)*
+  4. **Retry/recovery:** If any step fails, the user remains locked in `accountStatus: "deleting"`; the non-blocking startup recovery sweep or `npm run cleanup:deleting-accounts` CLI script re-runs steps 2–3 safely until complete. *(Future collections such as `cookinghistory`, `conversations`, and `chatmessages` will be registered here only after their schemas exist.)*
 - **Conversation deletion:** Cascade-delete all `chatmessages` with that `conversationId` owned by the user.
 
 ## 9. Security Considerations

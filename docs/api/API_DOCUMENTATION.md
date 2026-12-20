@@ -542,61 +542,52 @@ Requires a valid Bearer access token (`401` if missing/invalid). Reuses the exac
 }
 ```
 
-## 7. Inventory APIs
+## 7. Pantry Inventory APIs *(Implemented)*
 
-Base path: `/api/v1/inventory`
+Base path: `/api/v1/pantry` *(supersedes the legacy `/api/v1/inventory` batch draft)*
 
-*(Register `/expiring` and `/items` explicitly.)*
+All six endpoints require a valid Bearer access token (`401` if missing/invalid) and scope every read/write strictly by `req.user.id`. Accessing or modifying another user's pantry item returns `404` without leaking existence. Unknown fields and `userId` injection are rejected with `400 VALIDATION_ERROR`.
+
+*(Route ordering: `/expiring` is registered before `/:id` so it is never captured as an ID param.)*
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| GET | `/` | Get user's inventory batches populated with ingredient names and unit info | Yes | Owner | 200 |
-| GET | `/expiring` | Get batches expiring within `?days=7` plus expired batches labeled by status | Yes | Owner | 200 |
-| POST | `/items` | Add a new inventory batch (does not overwrite existing batches with different expiry dates) | Yes | Owner | 201 |
-| PUT | `/items/:id` | Update a specific batch by its subdocument `_id` | Yes | Owner | 200 |
-| DELETE | `/items/:id` | Remove a specific batch by its subdocument `_id` | Yes | Owner | 200 |
+| GET | `/expiring` | Get authenticated user's pantry items expiring within `?days=7` (`1–90`) plus already-expired items | Yes | Owner | 200 |
+| POST | `/` | Add an ingredient to the user's pantry (`409` if the user already has that ingredient) | Yes | Owner | 201 |
+| GET | `/` | List authenticated user's pantry items (paginated, filterable, sortable) | Yes | Owner | 200 |
+| GET | `/:id` | Get one pantry item belonging to the authenticated user | Yes | Owner | 200 |
+| PATCH | `/:id` | Partially update `quantity`, `unit`, `expiryDate`, `lowStockThreshold`, or `notes` | Yes | Owner | 200 |
+| DELETE | `/:id` | Remove a pantry item belonging to the authenticated user | Yes | Owner | 200 |
 
-### `POST /api/v1/inventory/items` Request
+### `POST /api/v1/pantry` Request
 
 ```json
 {
   "ingredientId": "65f1a2b3c4d5e6f7a8b9c0d1",
   "quantity": 2,
   "unit": "kg",
-  "expiryDate": "2027-01-10"
+  "expiryDate": "2027-01-10",
+  "lowStockThreshold": 0.5,
+  "notes": "Organic bag"
 }
 ```
 
-The backend verifies that `ingredientId` exists, `quantity > 0`, and `unit` is valid in that ingredient's `unitConversions` (or equals `canonicalUnit`). `expiryDate` may be `null` (when provided, normalized to `YYYY-MM-DDT00:00:00.000Z`).
+- One pantry item per `(userId, ingredientId)` enforced by a unique compound index.
+- `quantity` must be a finite number `> 0` and `<= 1,000,000`.
+- `unit` is normalized (lowercase/trimmed, `1–30` chars) and validated against the referenced `Ingredient`'s supported units and conversion rules (no invented conversions).
+- `expiryDate` is optional/nullable; valid ISO dates/datetimes normalize to UTC calendar midnight (`YYYY-MM-DDT00:00:00.000Z`). Past dates are allowed so expired stock can be tracked. Impossible/rollover dates (e.g., `2026-02-31`, `2026-02-31T00:00:00.000Z`) are rejected.
+- `lowStockThreshold` is optional/nullable (finite `>= 0`), interpreted in the same unit as `quantity`.
+- `notes` is optional/nullable trimmed string (max `200` chars).
 
-### `PUT /api/v1/inventory/items/:id` Request
+### `PATCH /api/v1/pantry/:id` Rules
 
-All fields optional (at least one required):
+- Partial update of `quantity`, `unit`, `expiryDate`, `lowStockThreshold`, and/or `notes` (at least one required).
+- When `unit` changes, `lowStockThreshold` (a non-negative number or `null`) must be explicitly supplied to keep threshold semantics consistent with the new unit.
 
-```json
-{
-  "quantity": 1.5,
-  "unit": "kg",
-  "expiryDate": "2027-01-12"
-}
-```
+### Listing & Expiry Filters
 
-### `GET /api/v1/inventory/expiring?days=7` Response Item Shape
-
-```json
-{
-  "itemId": "ObjectId",
-  "ingredientId": "ObjectId",
-  "name": "Potato",
-  "quantity": 1.5,
-  "unit": "kg",
-  "expiryDate": "2026-12-22T00:00:00.000Z",
-  "daysRemaining": 3,
-  "expiryStatus": "expiring_soon"
-}
-```
-
-`expiryStatus` is one of `"expired"`, `"expiring_soon"`, or `"fresh"`. Items remain usable through `23:59:59.999Z` of their `expiryDate` calendar day.
+- `GET /api/v1/pantry` supports `page` (`1–1000`, default `1`), `limit` (`1–50`, default `12`), `sort` (`updated`, `expiry`, `name`), plus category/expiry/low-stock filters validated strictly by `pantryValidators.js`.
+- `expiryStatus` is computed in UTC calendar days: `"expired"` (`daysRemaining < 0`), `"expiring_soon"` (`0 <= daysRemaining <= windowDays`), `"fresh"`, or `"no_expiry"`. Items remain usable through `23:59:59.999Z` of their `expiryDate` UTC day.
 
 ## 7b. Meal Planning & Shopping List APIs *(Implemented)*
 
@@ -814,28 +805,94 @@ Base path: `/api/v1/mealplans`
 
 `PUT /api/v1/mealplans/:id` accepts `{ "meals": [...] }` and replaces the week's meals list cleanly (validating each `recipeId`, `mealType`, `servings > 0`, and `status`).
 
-## 10. Favorites APIs
+## 10. Favorites APIs *(Implemented)*
 
 Base path: `/api/v1/favorites`
 
+All four endpoints require a valid Bearer access token (`401` if missing/invalid) and scope every read/write strictly by `req.user.id`. Responses never expose `userId`, `createdBy`, or `__v`.
+
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| GET | `/` | Get saved recipes (paginated) | Yes | Owner | 200 |
-| POST | `/:recipeId` | Save a recipe (`409` if already saved) | Yes | Owner | 201 |
-| DELETE | `/:recipeId` | Remove a favorite | Yes | Owner | 200 |
+| GET | `/` | List authenticated user's saved recipes (paginated, batch-fetched recipes) | Yes | Owner | 200 |
+| GET | `/:recipeId` | Check whether the authenticated user has favorited a recipe | Yes | Owner | 200 |
+| POST | `/:recipeId` | Save a published recipe (`409 FAVORITE_ALREADY_EXISTS` if already saved) | Yes | Owner | 201 |
+| DELETE | `/:recipeId` | Remove a favorite (works even if the recipe was unpublished/deleted) | Yes | Owner | 200 |
 
-## 11. Review APIs
+### Query Parameters & Behavior
+
+- **`GET /api/v1/favorites`**
+  - `page`: strict integer `1–1000`, default `1`.
+  - `limit`: strict integer `1–50`, default `12`.
+  - `sort`: `"newest"` (default, `{ createdAt: -1, _id: -1 }`) or `"oldest"` (`{ createdAt: 1, _id: 1 }`).
+  - Batch-fetches matching published recipes in a single `$in` query (no N+1 queries).
+  - **Stale recipe handling:** Preserves saved entries whose recipe was later unpublished or deleted, returning `isAvailable: false` and `recipe: null`, counted in `meta.unavailableCount`.
+  - Response `200 OK`: `data: [{ id, recipeId, createdAt, isAvailable, recipe }]`, `meta: { page, limit, total, totalPages, unavailableCount }`.
+- **`GET /api/v1/favorites/:recipeId`**
+  - Returns `200 OK`: `data: { recipeId, isFavorited, favoriteId, createdAt }` (`favoriteId`/`createdAt` are `null` when not favorited).
+- **`POST /api/v1/favorites/:recipeId`**
+  - Requires recipe to exist with `isPublished: true` (`404 RECIPE_NOT_FOUND` otherwise).
+  - Request body is completely ignored (ownership always derives from `req.user.id`).
+  - Atomic unique compound index `(userId, recipeId)` handles concurrent duplicate submissions safely, returning `409 FAVORITE_ALREADY_EXISTS`.
+  - Response `201 Created`: `data: { id, recipeId, createdAt }`.
+- **`DELETE /api/v1/favorites/:recipeId`**
+  - Deletes only `{ userId: req.user.id, recipeId }`; returns `404 FAVORITE_NOT_FOUND` if missing or owned by another user.
+  - Response `200 OK`: `data: { recipeId }`.
+
+### Error Responses
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `INVALID_RESOURCE_ID` | `:recipeId` is not a strict 24-hex MongoDB `ObjectId`. |
+| `400` | `VALIDATION_ERROR` | Invalid or unknown query parameters on `GET /`. |
+| `401` | `AUTHENTICATION_REQUIRED` / `AUTHENTICATION_FAILED` | Missing, invalid, or expired Bearer access token. |
+| `404` | `RECIPE_NOT_FOUND` | Recipe does not exist or has `isPublished: false` on `POST`. |
+| `404` | `FAVORITE_NOT_FOUND` | Favorite does not exist for the authenticated user on `DELETE`. |
+| `409` | `FAVORITE_ALREADY_EXISTS` | Recipe is already saved by the authenticated user (including concurrent races). |
+
+## 11. Review APIs *(Implemented)*
 
 Base path: `/api/v1/reviews`
 
+*(Route ordering: `/recipe/:recipeId/me` and `/recipe/:recipeId` are registered before `/:id`.)*
+
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| GET | `/recipe/:recipeId` | Get recipe reviews (paginated) | No | Public | 200 |
-| POST | `/recipe/:recipeId` | Submit a review (1 per user per recipe; `409` if duplicate) | Yes | Owner | 201 |
-| PUT | `/:id` | Update own review | Yes | Owner | 200 |
-| DELETE | `/:id` | Delete own review (or any review if Admin) | Yes | Owner / Admin | 200 |
+| GET | `/recipe/:recipeId` | List public reviews for a published recipe with dynamic rating summary | No | Public | 200 |
+| GET | `/recipe/:recipeId/me` | Retrieve authenticated user's own review for a recipe (or `null`) | Yes | Owner | 200 |
+| POST | `/recipe/:recipeId` | Submit a review (1 per user per recipe; `409 REVIEW_ALREADY_EXISTS` on duplicate) | Yes | Owner | 201 |
+| PATCH | `/:id` | Partially update own review (`rating` and/or `comment`) | Yes | Owner | 200 |
+| DELETE | `/:id` | Delete own review *(owner-only in MVP)* | Yes | Owner | 200 |
 
-### `POST /api/v1/reviews/recipe/:recipeId` & `PUT /api/v1/reviews/:id` Request
+### Rate Limiting
+
+- Write endpoints (`POST /recipe/:recipeId`, `PATCH /:id`, `DELETE /:id`) enforce a dedicated per-user `reviewWriteLimiter` running **after** `authenticate`: **`30` write requests per `15` minutes per `req.user.id`** (`429 RATE_LIMIT_EXCEEDED`, `draft-8` `RateLimit` headers).
+- Read endpoints (`GET /recipe/:recipeId`, `GET /recipe/:recipeId/me`) are not subject to `reviewWriteLimiter` (general `/api/v1` IP limiter still applies).
+
+### Query Parameters, Summary & Author Privacy (`GET /recipe/:recipeId`)
+
+- Requires recipe to exist with `isPublished: true` (`404 RECIPE_NOT_FOUND` otherwise).
+- Query params: `page` (`1–1000`, default `1`), `limit` (`1–50`, default `12`), `sort`:
+  - `"newest"` (default): `{ createdAt: -1, _id: -1 }`
+  - `"oldest"`: `{ createdAt: 1, _id: 1 }`
+  - `"highest"`: `{ rating: -1, createdAt: -1, _id: -1 }`
+  - `"lowest"`: `{ rating: 1, createdAt: -1, _id: -1 }`
+- **Dynamic rating aggregation:** Computed on read via MongoDB `$match` → `$group` aggregation on `reviews` (no denormalized rating fields stored on `Recipe`).
+  - `summary.averageRating`: `null` when `reviewCount === 0`; otherwise rounded to `2` decimal places (e.g., `4.33`).
+  - `summary.reviewCount` (and `meta.total`): total reviews for the recipe across all pages.
+- **Author privacy:** Active author display names are batch-fetched in a single `$in` query. Only `author: { name }` is exposed (fallback `"Deleted user"` when unavailable); `userId`, `email`, `role`, and `__v` are never returned.
+- Response `200 OK`: `data: { summary: { averageRating, reviewCount }, reviews: [{ id, recipeId, rating, comment, author: { name }, createdAt, updatedAt }] }`, `meta: { page, limit, total, totalPages }`.
+
+### Request Validation & Lifecycle Rules
+
+- **`POST /recipe/:recipeId`** — strict body `{ rating, comment? }`:
+  - `rating`: required integer `1–5` (non-numbers such as `"5"`, booleans, `null`, and fractions are rejected).
+  - `comment`: optional nullable string, trimmed, max `1000` characters; empty/whitespace-only strings normalize to `null` (defaults to `null` when omitted).
+  - Rejects unknown fields including `userId`, `recipeId`, `createdAt`, `updatedAt`.
+  - Requires recipe to exist with `isPublished: true`.
+  - Concurrent duplicate submissions hit the unique compound index `(userId, recipeId)` and return `409 REVIEW_ALREADY_EXISTS`.
+- **`GET /recipe/:recipeId/me`** — returns `200 OK` with `data: { id, recipeId, rating, comment, createdAt, updatedAt }` or `data: null`; works even if the recipe was later unpublished.
+- **`PATCH /:id`** — strict partial update allowing `rating` and/or `comment` independently (at least one required; empty object `{}` rejected with `400 VALIDATION_ERROR`). Scoped strictly to `{ _id: id, userId: req.user.id }` (`404 REVIEW_NOT_FOUND` if missing or another user's). Omitted fields are preserved; blank comments normalize to `null`. Works even if the recipe was later unpublished.
+- **`DELETE /:id`** — owner-only, scoped to `{ _id: id, userId: req.user.id }` (`404 REVIEW_NOT_FOUND` if missing or another user's). Works even if the recipe was later unpublished. Returns `200 OK` with `data: { id, recipeId }`.
 
 ```json
 {
@@ -844,7 +901,17 @@ Base path: `/api/v1/reviews`
 }
 ```
 
-`rating` is required (integer `1`–`5`); `comment` is optional (length-capped).
+### Error Responses
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `INVALID_RESOURCE_ID` | `:recipeId` or `:id` is not a strict 24-hex MongoDB `ObjectId`. |
+| `400` | `VALIDATION_ERROR` | Invalid query/body, empty `PATCH`, invalid rating/comment, or unknown fields / `userId` injection. |
+| `401` | `AUTHENTICATION_REQUIRED` / `AUTHENTICATION_FAILED` | Missing, invalid, or expired Bearer access token on private endpoints. |
+| `404` | `RECIPE_NOT_FOUND` | Recipe does not exist or has `isPublished: false` on public list or `POST`. |
+| `404` | `REVIEW_NOT_FOUND` | Review does not exist or belongs to another user on `PATCH` / `DELETE`. |
+| `409` | `REVIEW_ALREADY_EXISTS` | User already reviewed this recipe (including concurrent duplicate attempts). |
+| `429` | `RATE_LIMIT_EXCEEDED` | Per-user review write limit (`30` / `15m`) or general `/api/v1` IP limit exceeded. |
 
 ## 12. Cooking History APIs
 

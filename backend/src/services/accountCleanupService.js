@@ -2,6 +2,8 @@ const User = require("../models/User");
 const Session = require("../models/Session");
 const PantryItem = require("../models/PantryItem");
 const MealPlan = require("../models/MealPlan");
+const Favorite = require("../models/Favorite");
+const Review = require("../models/Review");
 const {
   withUserSessionLock,
   assertLockOwned,
@@ -25,6 +27,14 @@ const DEPENDENT_CLEANUP_STEPS = Object.freeze([
   Object.freeze({
     name: "mealplans",
     deleteByUserId: (userId) => MealPlan.deleteMany({ userId }),
+  }),
+  Object.freeze({
+    name: "favorites",
+    deleteByUserId: (userId) => Favorite.deleteMany({ userId }),
+  }),
+  Object.freeze({
+    name: "reviews",
+    deleteByUserId: (userId) => Review.deleteMany({ userId }),
   }),
 ]);
 

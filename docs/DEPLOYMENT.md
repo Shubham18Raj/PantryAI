@@ -1,7 +1,7 @@
 # PantryAI — Deployment and Environment Guide
 
-**Document Version:** 2.2
-**Status:** Backend Core & Auth Implemented (Local MVP In Progress)
+**Document Version:** 2.3
+**Status:** Backend Core, Auth, Catalog, Pantry, Meal Plans, Favorites & Reviews Implemented (Local MVP In Progress)
 **Date:** 2026-12-20
 
 ---
@@ -10,7 +10,7 @@
 
 PantryAI will initially be developed, profiled, and tested **locally on Windows** inside the target hardware budget (**16 GB RAM, NVIDIA RTX 3050 Laptop GPU with 4 GB VRAM**). Public deployment applies cleanly to the **non-AI MVP core** only and will be evaluated after Phase 7 testing.
 
-Backend core setup, MongoDB connection, authentication/session APIs (`backend/`), and automated unit/integration tests are implemented. Frontend and feature modules are pending.
+Backend core setup, MongoDB connection, authentication/session/profile APIs, curated recipe & ingredient catalogs, pantry inventory, recipe availability/recommendations, meal planning & shopping lists, favorites, recipe reviews, account-deletion cleanup, and automated unit/integration tests are implemented in `backend/`. Frontend (`client/`), cooking history, and optional AI/ML features are pending.
 
 ## 2. Development Environment & Planned Runtime Pins
 
@@ -79,12 +79,16 @@ Public values only — never place secrets in `VITE_*` variables:
 
 1. Start MongoDB Community Server (with WiredTiger cache capped at ~1–2 GB).
 2. *(Optional)* Start Ollama with `qwen3:1.7b` if testing AI endpoints; verify `127.0.0.1:11434` binding.
-3. Load the curated recipe dataset idempotently into the local development database (`pantryai`):
-   - Dry run (validates dataset and reports planned inserts/updates without writing): `npm --prefix backend run seed:recipes -- --dry-run`
-   - Apply curated seed: `npm --prefix backend run seed:recipes`
-   - The script refuses to run when `NODE_ENV=production`, rejects non-local hosts or unexpected database names, and aborts before writing if any slug conflicts with a non-curated (`isCurated: false`) recipe. *(No production override flag is provided.)*
-4. Start the Node.js + Express backend (`http://localhost:5000/api/v1`). On startup (outside `NODE_ENV=test`), a non-blocking recovery sweep finishes any stale `accountStatus: "deleting"` accounts. Run manually anytime via `npm --prefix backend run cleanup:deleting-accounts`.
-5. Start the React + Vite frontend (`http://localhost:5173`).
+3. Load the curated recipe and ingredient datasets idempotently into the local development database (`pantryai`). Always run `--dry-run` before writing:
+   - **Recipes dry run:** `npm --prefix backend run seed:recipes -- --dry-run`
+   - **Recipes seed:** `npm --prefix backend run seed:recipes`
+   - **Ingredients dry run:** `npm --prefix backend run seed:ingredients -- --dry-run`
+   - **Ingredients seed:** `npm --prefix backend run seed:ingredients`
+   - Both seed scripts refuse to run when `NODE_ENV=production`, reject non-local hosts or unexpected database names, and abort before writing on conflicts (`seed:ingredients` uses `$setOnInsert`-only inserts and fails closed on differing records lacking `isCurated: true`). *(No production override flag is provided.)*
+4. Run the automated backend test suite against the isolated `pantryai_test` database:
+   - `npm --prefix backend test`
+5. Start the Node.js + Express backend (`http://localhost:5000/api/v1`). On startup (outside `NODE_ENV=test`), a non-blocking recovery sweep finishes any stale `accountStatus: "deleting"` accounts. Run manually anytime via `npm --prefix backend run cleanup:deleting-accounts`.
+6. Start the React + Vite frontend (`http://localhost:5173`) once implemented.
 
 Core application features must remain usable when step 2 (Ollama) is skipped.
 
@@ -133,7 +137,7 @@ Matches [System Architecture §13](architecture/SYSTEM_ARCHITECTURE.md#13-unifie
 
 ## 10. Current Status
 
-PantryAI is in **Phase 3 — Backend core, authentication, and recipe catalog implementation**. Express setup, MongoDB connection, `User`/`Session`/`SessionLock`/`Recipe` models, auth & profile APIs (`/api/v1/auth/*`), public read-only recipe APIs (`/api/v1/recipes`, `/search`, `/:id`), curated recipe seed script (`npm run seed:recipes`), rate limiting, CSRF checks, and automated unit/integration tests are implemented in `backend/`. Frontend and remaining MVP feature modules have not started yet.
+PantryAI has implemented backend Milestones 1–10 in `backend/`: Express setup, MongoDB connection, `User`/`Session`/`SessionLock`/`Recipe`/`Ingredient`/`PantryItem`/`MealPlan`/`Favorite`/`Review` models, auth & profile APIs (`/api/v1/auth/*`), public recipe & ingredient read APIs (`/api/v1/recipes/*`, `/api/v1/ingredients/*`), curated seed scripts (`seed:recipes`, `seed:ingredients`), authenticated pantry CRUD (`/api/v1/pantry/*`), recipe availability & recommendations, meal planning & dynamic shopping lists (`/api/v1/meal-plans/*`), favorites (`/api/v1/favorites/*`), reviews with dynamic rating aggregation & per-user write rate limiting (`/api/v1/reviews/*`), ordered account-deletion cleanup, and automated unit/integration tests. Frontend (`client/`), cooking history, and optional AI/ML features have not started yet.
 
 ---
 
