@@ -33,10 +33,19 @@ const Session = require("../../src/models/Session");
 const User = require("../../src/models/User");
 const { hashPassword, verifyPassword } = require("../../src/utils/password");
 const { generateAccessToken, verifyAccessToken } = require("../../src/utils/jwt");
-const { registerSchema, loginSchema } = require("../../src/validators/authValidators");
+const {
+  registerSchema,
+  loginSchema,
+  updateProfileSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+} = require("../../src/validators/authValidators");
 const { verifyCsrfOrigin, extractRequestOrigin } = require("../../src/middleware/csrfProtection");
 const { authorizeRoles } = require("../../src/middleware/authorizeRoles");
-const { createRateLimiter } = require("../../src/middleware/rateLimiters");
+const {
+  createRateLimiter,
+  authPasswordUserLimiter,
+} = require("../../src/middleware/rateLimiters");
 const errorHandler = require("../../src/middleware/errorHandler");
 const notFound = require("../../src/middleware/notFound");
 
@@ -337,52 +346,101 @@ describe("password, jwt, validators, RBAC, and production error suppression", ()
     assert.equal(await verifyPassword("wrong", hash), false);
   });
 
-  it("issues and verifies HS256 access tokens with minimal claims and rejects invalid tokens", async () => {
+  it("issues and verifies HS256 access tokens with minimal claims including tokenVersion", async () => {
     const oid = new mongoose.Types.ObjectId();
     const token = await generateAccessToken(oid);
     const decoded = await verifyAccessToken(token);
     assert.equal(decoded.sub, oid.toHexString());
     assert.equal(decoded.tokenUse, "access");
+    assert.equal(decoded.tokenVersion, 0);
     assert.equal(decoded.exp - decoded.iat, 900);
 
-    const wrongUse = jwtLib.sign({ tokenUse: "refresh" }, process.env.JWT_SECRET, {
+    const tokenV3 = await generateAccessToken(oid, 3);
+    const decodedV3 = await verifyAccessToken(tokenV3);
+    assert.equal(decodedV3.tokenVersion, 3);
+
+    for (const badVersion of [-1, 1.5, "0", null]) {
+      await assert.rejects(() => generateAccessToken(oid, badVersion), TypeError);
+    }
+
+    const missingVersion = jwtLib.sign({ tokenUse: "access" }, process.env.JWT_SECRET, {
       algorithm: "HS256",
       expiresIn: "15m",
       issuer: process.env.JWT_ISSUER,
       audience: process.env.JWT_AUDIENCE,
       subject: oid.toHexString(),
     });
+    await assert.rejects(
+      () => verifyAccessToken(missingVersion),
+      (err) => err.code === "INVALID_ACCESS_TOKEN"
+    );
+
+    const negativeVersion = jwtLib.sign(
+      { tokenUse: "access", tokenVersion: -1 },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "15m",
+        issuer: process.env.JWT_ISSUER,
+        audience: process.env.JWT_AUDIENCE,
+        subject: oid.toHexString(),
+      }
+    );
+    await assert.rejects(
+      () => verifyAccessToken(negativeVersion),
+      (err) => err.code === "INVALID_ACCESS_TOKEN"
+    );
+
+    const wrongUse = jwtLib.sign(
+      { tokenUse: "refresh", tokenVersion: 0 },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "15m",
+        issuer: process.env.JWT_ISSUER,
+        audience: process.env.JWT_AUDIENCE,
+        subject: oid.toHexString(),
+      }
+    );
     await assert.rejects(
       () => verifyAccessToken(wrongUse),
       (err) => err.code === "INVALID_ACCESS_TOKEN"
     );
 
-    const wrongAlg = jwtLib.sign({ tokenUse: "access" }, process.env.JWT_SECRET, {
-      algorithm: "HS384",
-      expiresIn: "15m",
-      issuer: process.env.JWT_ISSUER,
-      audience: process.env.JWT_AUDIENCE,
-      subject: oid.toHexString(),
-    });
+    const wrongAlg = jwtLib.sign(
+      { tokenUse: "access", tokenVersion: 0 },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS384",
+        expiresIn: "15m",
+        issuer: process.env.JWT_ISSUER,
+        audience: process.env.JWT_AUDIENCE,
+        subject: oid.toHexString(),
+      }
+    );
     await assert.rejects(
       () => verifyAccessToken(wrongAlg),
       (err) => err.code === "INVALID_ACCESS_TOKEN"
     );
 
-    const wrongSecret = jwtLib.sign({ tokenUse: "access" }, "x".repeat(48), {
-      algorithm: "HS256",
-      expiresIn: "15m",
-      issuer: process.env.JWT_ISSUER,
-      audience: process.env.JWT_AUDIENCE,
-      subject: oid.toHexString(),
-    });
+    const wrongSecret = jwtLib.sign(
+      { tokenUse: "access", tokenVersion: 0 },
+      "x".repeat(48),
+      {
+        algorithm: "HS256",
+        expiresIn: "15m",
+        issuer: process.env.JWT_ISSUER,
+        audience: process.env.JWT_AUDIENCE,
+        subject: oid.toHexString(),
+      }
+    );
     await assert.rejects(
       () => verifyAccessToken(wrongSecret),
       (err) => err.code === "INVALID_ACCESS_TOKEN"
     );
   });
 
-  it("validates register/login schemas strictly", () => {
+  it("validates register, login, profile update, change password, and delete account schemas strictly", () => {
     const reg = registerSchema.safeParse({
       name: "  Alice  ",
       email: "  ALICE@EXAMPLE.COM  ",
@@ -397,6 +455,85 @@ describe("password, jwt, validators, RBAC, and production error suppression", ()
     assert.equal(registerSchema.safeParse({ name: "A", email: "a@b.com", password: "ValidPassword123", role: "admin" }).success, false);
     assert.equal(loginSchema.safeParse({ email: "a@b.com", password: "short" }).success, true);
     assert.equal(loginSchema.safeParse({ email: "a@b.com", password: "x", extra: true }).success, false);
+
+    // updateProfileSchema
+    const prof = updateProfileSchema.safeParse({
+      name: "  Chef Alice  ",
+      preferences: {
+        diet: ["VEGAN", "vegan", " Gluten-Free "],
+        cuisines: [" Indian ", "indian"],
+        allergies: [" Peanuts ", "PEANUTS"],
+        excludedIngredients: [" Cilantro "],
+      },
+    });
+    assert.equal(prof.success, true);
+    assert.equal(prof.data.name, "Chef Alice");
+    assert.deepEqual(prof.data.preferences.diet, ["vegan", "gluten-free"]);
+    assert.deepEqual(prof.data.preferences.cuisines, ["indian"]);
+    assert.deepEqual(prof.data.preferences.allergies, ["peanuts"]);
+    assert.deepEqual(prof.data.preferences.excludedIngredients, ["cilantro"]);
+    assert.equal(updateProfileSchema.safeParse({}).success, false);
+    assert.equal(updateProfileSchema.safeParse({ preferences: {} }).success, false);
+    assert.equal(updateProfileSchema.safeParse({ name: "Alice", role: "admin" }).success, false);
+    assert.equal(updateProfileSchema.safeParse({ email: "new@example.com" }).success, false);
+    assert.equal(updateProfileSchema.safeParse({ preferences: { diet: ["keto"] } }).success, false);
+    assert.equal(updateProfileSchema.safeParse({ preferences: { allergies: [] } }).success, true);
+
+    // changePasswordSchema
+    const cp = changePasswordSchema.safeParse({
+      currentPassword: "  OldPassword123!  ",
+      newPassword: "  NewPassword123!  ",
+    });
+    assert.equal(cp.success, true);
+    assert.equal(cp.data.currentPassword, "  OldPassword123!  ");
+    assert.equal(cp.data.newPassword, "  NewPassword123!  ");
+    assert.equal(
+      changePasswordSchema.safeParse({
+        currentPassword: "SamePassword123!",
+        newPassword: "SamePassword123!",
+      }).success,
+      false
+    );
+    assert.equal(
+      changePasswordSchema.safeParse({
+        currentPassword: "OldPassword123!",
+        newPassword: "short",
+      }).success,
+      false
+    );
+    assert.equal(
+      changePasswordSchema.safeParse({
+        currentPassword: "OldPassword123!",
+        newPassword: "NewPassword123!",
+        extra: true,
+      }).success,
+      false
+    );
+
+    // deleteAccountSchema
+    assert.equal(deleteAccountSchema.safeParse({ password: "x" }).success, true);
+    assert.equal(deleteAccountSchema.safeParse({}).success, false);
+    assert.equal(deleteAccountSchema.safeParse({ password: "" }).success, false);
+    assert.equal(deleteAccountSchema.safeParse({ password: "x", extra: 1 }).success, false);
+
+    // authPasswordUserLimiter fails closed when req.user is missing
+    let ulStatus;
+    let ulBody;
+    const ulRes = {
+      status(s) {
+        ulStatus = s;
+        return ulRes;
+      },
+      json(b) {
+        ulBody = b;
+        return ulRes;
+      },
+    };
+    authPasswordUserLimiter({}, ulRes, () => {
+      throw new Error("should not call next");
+    });
+    assert.equal(ulStatus, 401);
+    assert.equal(ulBody.code, "AUTHENTICATION_REQUIRED");
   });
 
   it("enforces role checks, standardized errors, and production stack suppression", () => {

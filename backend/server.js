@@ -6,6 +6,9 @@ require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 
 const config = require("./src/config/env");
 const { connectDB } = require("./src/config/db");
+const {
+  runDeletingAccountRecoverySweep,
+} = require("./src/services/accountCleanupService");
 const app = require("./src/app");
 
 const server = http.createServer(app);
@@ -48,6 +51,24 @@ async function startServer() {
       `PantryAI API server running on port ${config.port} (${config.nodeEnv})`
     );
   });
+
+  if (!config.isTest) {
+    // Non-blocking best-effort startup recovery sweep for interrupted deletions
+    runDeletingAccountRecoverySweep()
+      .then((summary) => {
+        if (!summary.skipped && summary.processed > 0) {
+          console.log(
+            `[Cleanup] Startup recovery sweep: processed=${summary.processed} deleted=${summary.deleted} failed=${summary.failed}`
+          );
+        }
+      })
+      .catch((error) => {
+        console.error(
+          "[Cleanup] Startup recovery sweep failed:",
+          error && error.code ? error.code : error && error.name
+        );
+      });
+  }
 }
 
 startServer();

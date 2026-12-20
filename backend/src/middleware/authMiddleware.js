@@ -48,10 +48,16 @@ async function authenticate(req, res, next) {
 
   try {
     const user = await User.findById(decoded.sub)
-      .select("name email role accountStatus")
+      .select("name email role accountStatus tokenVersion")
       .lean();
 
-    if (!user || user.accountStatus !== "active") {
+    const currentTokenVersion = user ? (user.tokenVersion ?? 0) : null;
+
+    if (
+      !user ||
+      user.accountStatus !== "active" ||
+      decoded.tokenVersion !== currentTokenVersion
+    ) {
       return sendUnauthorized(
         res,
         "Authentication failed.",

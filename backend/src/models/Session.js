@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const REVOCATION_REASONS = Object.freeze([
   "rotated",
   "logout",
+  "password_changed",
   "reuse_detected",
   "evicted",
   "account_deleted",

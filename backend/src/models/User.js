@@ -118,6 +118,18 @@ const userSchema = new mongoose.Schema(
       trim: true,
       required: true,
     },
+    // Monotonic version embedded in access JWTs; incremented on password change
+    // to invalidate previously issued access tokens immediately.
+    tokenVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: [0, "Token version cannot be negative."],
+      validate: {
+        validator: (value) => Number.isInteger(value),
+        message: "Token version must be an integer.",
+      },
+    },
     deletionStartedAt: {
       type: Date,
       default: null,

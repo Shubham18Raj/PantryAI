@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const config = require("../config/env");
 
 const ACCESS_TOKEN_ALGORITHM = "HS256";
@@ -13,7 +14,9 @@ function createTokenError(message, code, statusCode = 401) {
   return error;
 }
 
-const mongoose = require("mongoose");
+function isValidTokenVersion(tokenVersion) {
+  return Number.isInteger(tokenVersion) && tokenVersion >= 0;
+}
 
 function normalizeUserId(userId) {
   if (typeof userId === "string") {
@@ -28,7 +31,7 @@ function normalizeUserId(userId) {
   return null;
 }
 
-function generateAccessToken(userId) {
+function generateAccessToken(userId, tokenVersion = 0) {
   return new Promise((resolve, reject) => {
     const subject = normalizeUserId(userId);
     if (!subject) {
@@ -37,8 +40,16 @@ function generateAccessToken(userId) {
       );
     }
 
+    if (!isValidTokenVersion(tokenVersion)) {
+      return reject(
+        new TypeError(
+          "A valid non-negative integer tokenVersion is required to generate an access token."
+        )
+      );
+    }
+
     jwt.sign(
-      { tokenUse: ACCESS_TOKEN_USE },
+      { tokenUse: ACCESS_TOKEN_USE, tokenVersion },
       config.jwtSecret,
       {
         algorithm: ACCESS_TOKEN_ALGORITHM,
@@ -106,7 +117,8 @@ function verifyAccessToken(token) {
           typeof decoded !== "object" ||
           decoded.tokenUse !== ACCESS_TOKEN_USE ||
           typeof decoded.sub !== "string" ||
-          !OBJECT_ID_HEX_REGEX.test(decoded.sub)
+          !OBJECT_ID_HEX_REGEX.test(decoded.sub) ||
+          !isValidTokenVersion(decoded.tokenVersion)
         ) {
           return reject(
             createTokenError(

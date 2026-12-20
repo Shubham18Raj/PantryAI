@@ -108,8 +108,9 @@ Base path: `/api/v1/auth`
 | POST | `/refresh` | Validate `HttpOnly` refresh cookie, detect reuse, atomically rotate token & issue new `15m` access JWT *(implemented)* | Refresh cookie | Active user | 200 |
 | POST | `/logout` | Authenticate via refresh cookie (does **not** require active access JWT), revoke session if matched, and **always clear cookie** *(implemented)* | Refresh cookie (optional/expired accepted) | Any | 200 |
 | GET | `/me` | Get authenticated user profile and preferences *(implemented)* | Yes | Owner | 200 |
-| PUT | `/me` | Update display `name` and `preferences` *(planned)* | Yes | Owner | 200 |
-| DELETE | `/me` | Mark `accountStatus: "deleting"`, clear cookie/tokens, run ordered idempotent cleanup without transactions (password required) *(planned)* | Yes | Owner | 200 |
+| PUT | `/me` | Update display `name` and/or `preferences` (dot-path per-field merge) *(implemented)* | Yes | Owner | 200 |
+| PATCH | `/password` | Change password (`currentPassword` verified; revokes all sessions with `password_changed`; increments `tokenVersion`; clears cookie) *(implemented)* | Yes | Owner | 200 |
+| DELETE | `/me` | Mark `accountStatus: "deleting"`, delete sessions, run ordered idempotent cleanup without transactions (password required) *(implemented)* | Yes | Owner | 200 |
 
 ### `POST /api/v1/auth/register` Request & Response
 
@@ -164,7 +165,7 @@ Requires a single `HttpOnly` `refreshToken` cookie (empty body). Atomically rota
 
 Error codes (`401`, cookie always cleared with `Max-Age=0` and epoch `Expires`): `REFRESH_TOKEN_REQUIRED`, `REFRESH_TOKEN_EXPIRED` (checked before revocation so expired tokens never trigger false-positive reuse alerts), `INVALID_REFRESH_TOKEN` (including duplicate `refreshToken` cookies, evicted tokens, or ordinary concurrent logout races), and `TOKEN_REUSE_DETECTED`. Sequential replay of any unexpired revoked token (rotated or logged out)—or losing a concurrent refresh race—returns `401` (`TOKEN_REUSE_DETECTED`) and revokes **all** active sessions for that user. Browser requests with mismatched `Origin`/`Referer` (`Origin` takes precedence over `Referer`), or missing both in production, return `403` (`CSRF_ORIGIN_MISMATCH` / `CSRF_ORIGIN_REQUIRED`).
 
-*(Note: Stateless `15m` access JWTs may remain valid until expiration after logout or session revocation.)*
+*(Note: Stateless `15m` access JWTs include a `tokenVersion` claim. On `PATCH /password`, `tokenVersion` is incremented so previously issued access JWTs are rejected immediately; on ordinary single-session `POST /logout` or `TOKEN_REUSE_DETECTED`, access JWTs remain valid until expiration unless the account is marked `deleting` or `tokenVersion` changes.)*
 
 ### `POST /api/v1/auth/logout` Response
 
@@ -199,6 +200,9 @@ In addition to the general `/api/v1` limiter (`100` req / `15m` per IP):
 - `POST /api/v1/auth/register`: `10` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`, independent quota).
 - `POST /api/v1/auth/login`: `10` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`, independent quota).
 - `POST /api/v1/auth/refresh` and `POST /api/v1/auth/logout`: `30` req / `15m` per IP (`429 RATE_LIMIT_EXCEEDED`).
+- `PATCH /api/v1/auth/password` and `DELETE /api/v1/auth/me` *(applied after `authenticate`)*:
+  - Per-IP limiter (`ipKeyGenerator`): `20` req / `15m` (`429 RATE_LIMIT_EXCEEDED`).
+  - Per-user limiter (`req.user.id`): `10` req / `15m` (`429 RATE_LIMIT_EXCEEDED`).
 
 ### `PUT /api/v1/auth/me` Request Example
 
@@ -208,10 +212,24 @@ In addition to the general `/api/v1` limiter (`100` req / `15m` per IP):
   "preferences": {
     "diet": ["vegetarian"],
     "cuisines": ["indian"],
-    "allergies": ["peanuts"]
+    "allergies": ["peanuts"],
+    "excludedIngredients": ["cilantro"]
   }
 }
 ```
+
+Merges `preferences` per field using dot-path `$set` so omitting `allergies` preserves saved food-safety allergies. Send `"allergies": []` explicitly to clear them. Rejects empty payloads and privileged fields (`email`, `role`, `accountStatus`, `tokenVersion`) with `400 VALIDATION_ERROR`.
+
+### `PATCH /api/v1/auth/password` Request & Behavior
+
+```json
+{
+  "currentPassword": "current_password",
+  "newPassword": "new_strong_password_12+_chars"
+}
+```
+
+Verifies `currentPassword` (`401 INVALID_CURRENT_PASSWORD` on mismatch), rejects identical passwords (`400 VALIDATION_ERROR`), acquires the per-user session lock, revokes all active sessions (`revocationReason: "password_changed"`), conditionally updates `passwordHash` and increments `tokenVersion` (immediately invalidating old access JWTs), clears the `refreshToken` cookie, and returns `200` with `data: {}`. Revoked sessions are never restored if the subsequent password update fails.
 
 ### `DELETE /api/v1/auth/me` Request & Behavior
 
@@ -223,9 +241,9 @@ Request:
 }
 ```
 
-Response `data` (`200`): `{ "deleted": true }` (refresh cookie cleared). Accounts marked `accountStatus: "deleting"` immediately receive `401`/`403` on auth endpoints while ordered cleanup completes.
+Response `data` (`200`): `{ "deleted": true }` (refresh cookie cleared). Wrong password returns `401 INVALID_CREDENTIALS`. Accounts locked in `accountStatus: "deleting"` immediately fail auth checks (`401`) while ordered, lock-guarded cleanup completes. Interrupted deletions are recovered via the trusted CLI script `npm run cleanup:deleting-accounts` or the non-blocking startup recovery sweep (never via an HTTP endpoint).
 
-Auth responses never include `passwordHash` or `refreshTokens`. Token rotation, reuse detection, CSRF rules, and cookie deployment are detailed in [Security Guidelines](../SECURITY.md).
+Auth responses never include `passwordHash`, `tokenVersion`, or session hash data. Token rotation, reuse detection, CSRF rules, and cookie deployment are detailed in [Security Guidelines](../SECURITY.md).
 
 ## 5. Ingredient Catalog APIs
 

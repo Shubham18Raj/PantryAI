@@ -547,7 +547,9 @@ async function rollbackRotation({
   }
 }
 
-async function createSession(userId, explicitNow) {
+async function createSession(userId, explicitNow, options = {}) {
+  const { expectedPasswordHash, expectedTokenVersion } = options;
+
   return withUserSessionLock(userId, async (lock) => {
     const now = explicitNow || new Date();
 
@@ -557,10 +559,16 @@ async function createSession(userId, explicitNow) {
       _id: userId,
       accountStatus: "active",
     })
-      .select("_id")
+      .select("tokenVersion +passwordHash")
       .lean();
 
-    if (!activeUser) {
+    if (
+      !activeUser ||
+      (expectedPasswordHash !== undefined &&
+        activeUser.passwordHash !== expectedPasswordHash) ||
+      (expectedTokenVersion !== undefined &&
+        (activeUser.tokenVersion ?? 0) !== expectedTokenVersion)
+    ) {
       const error = new Error("Unable to create session for inactive account.");
       error.statusCode = 401;
       error.code = "INVALID_CREDENTIALS";
@@ -671,7 +679,7 @@ async function rotateSession(rawToken, explicitNow) {
     }
 
     const user = await User.findById(current.userId)
-      .select("accountStatus")
+      .select("accountStatus tokenVersion")
       .lean();
     if (!user || user.accountStatus !== "active") {
       return { status: "invalid" };
@@ -847,6 +855,7 @@ async function rotateSession(rawToken, explicitNow) {
     return {
       status: "rotated",
       userId: current.userId,
+      tokenVersion: user.tokenVersion ?? 0,
       parentSessionId: current._id,
       sessionId: childSession._id,
       token: newToken,

@@ -80,7 +80,7 @@ Public values only — never place secrets in `VITE_*` variables:
 1. Start MongoDB Community Server (with WiredTiger cache capped at ~1–2 GB).
 2. *(Optional)* Start Ollama with `qwen3:1.7b` if testing AI endpoints; verify `127.0.0.1:11434` binding.
 3. Run the CLI seed script (once implemented in Phase 3) to load curated ingredients and recipes idempotently.
-4. Start the Node.js + Express backend (`http://localhost:5000/api/v1`).
+4. Start the Node.js + Express backend (`http://localhost:5000/api/v1`). On startup (outside `NODE_ENV=test`), a non-blocking recovery sweep finishes any stale `accountStatus: "deleting"` accounts. Run manually anytime via `npm --prefix backend run cleanup:deleting-accounts`.
 5. Start the React + Vite frontend (`http://localhost:5173`).
 
 Core application features must remain usable when step 2 (Ollama) is skipped.

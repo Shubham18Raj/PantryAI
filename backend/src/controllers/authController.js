@@ -1,5 +1,11 @@
 const User = require("../models/User");
-const { registerSchema, loginSchema } = require("../validators/authValidators");
+const {
+  registerSchema,
+  loginSchema,
+  updateProfileSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+} = require("../validators/authValidators");
 const { hashPassword, verifyPassword } = require("../utils/password");
 const { generateAccessToken } = require("../utils/jwt");
 const {
@@ -8,16 +14,27 @@ const {
   extractRefreshTokenState,
 } = require("../utils/refreshToken");
 const {
+  withUserSessionLock,
+  assertLockOwned,
+  revokeAllActiveSessions,
   createSession,
   rotateSession,
   rollbackRotation,
   revokeSessionByToken,
 } = require("../services/refreshTokenService");
+const { deleteAccountAndData } = require("../services/accountCleanupService");
 
 // Precomputed Argon2id digest (m=65536, t=3, p=1) from a discarded random value.
 // Used on nonexistent/missing-hash lookups so login timing stays comparable.
 const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=65536,t=3,p=1$oqHN23Upy8EH+eA8FbuOFQ$rEnV2yGccbI5J/iMSNMQF/24tGxXaYdFCh18kf1BkIc";
+
+const DEFAULT_PREFERENCES = Object.freeze({
+  diet: [],
+  cuisines: [],
+  allergies: [],
+  excludedIngredients: [],
+});
 
 function sendEmailExists(res) {
   return res.status(409).json({
@@ -32,6 +49,22 @@ function sendInvalidCredentials(res) {
     success: false,
     message: "Invalid email or password.",
     code: "INVALID_CREDENTIALS",
+  });
+}
+
+function sendInvalidCurrentPassword(res) {
+  return res.status(401).json({
+    success: false,
+    message: "Current password is incorrect.",
+    code: "INVALID_CURRENT_PASSWORD",
+  });
+}
+
+function sendAuthenticationFailed(res) {
+  return res.status(401).json({
+    success: false,
+    message: "Authentication failed.",
+    code: "AUTHENTICATION_FAILED",
   });
 }
 
@@ -50,6 +83,21 @@ function formatAuthUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+  };
+}
+
+function formatProfileUser(user) {
+  const prefs = user.preferences || DEFAULT_PREFERENCES;
+  return {
+    ...formatAuthUser(user),
+    preferences: {
+      diet: prefs.diet || [],
+      cuisines: prefs.cuisines || [],
+      allergies: prefs.allergies || [],
+      excludedIngredients: prefs.excludedIngredients || [],
+    },
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
   };
 }
 
@@ -72,7 +120,10 @@ async function register(req, res, next) {
 
     // Generate access token BEFORE creating the refresh session so a signing failure
     // never persists an unused session in MongoDB.
-    const accessToken = await generateAccessToken(user._id);
+    const accessToken = await generateAccessToken(
+      user._id,
+      user.tokenVersion ?? 0
+    );
     const session = await createSession(user._id);
 
     setRefreshTokenCookie(res, session.token);
@@ -99,7 +150,7 @@ async function login(req, res, next) {
     const { email, password } = loginSchema.parse(req.body);
 
     const user = await User.findOne({ email })
-      .select("name email role accountStatus +passwordHash")
+      .select("name email role accountStatus tokenVersion +passwordHash")
       .lean();
 
     const hashToVerify =
@@ -113,10 +164,17 @@ async function login(req, res, next) {
       return sendInvalidCredentials(res);
     }
 
+    const tokenVersion = user.tokenVersion ?? 0;
+
     // Generate access token BEFORE creating the refresh session so a signing failure
-    // never persists an unused session in MongoDB.
-    const accessToken = await generateAccessToken(user._id);
-    const session = await createSession(user._id);
+    // never persists an unused session in MongoDB. createSession revalidates both
+    // passwordHash and tokenVersion inside the user session lock to close the
+    // login/password-change race.
+    const accessToken = await generateAccessToken(user._id, tokenVersion);
+    const session = await createSession(user._id, undefined, {
+      expectedPasswordHash: user.passwordHash,
+      expectedTokenVersion: tokenVersion,
+    });
 
     setRefreshTokenCookie(res, session.token);
 
@@ -180,7 +238,10 @@ async function refresh(req, res, next) {
 
     let accessToken;
     try {
-      accessToken = await generateAccessToken(result.userId);
+      accessToken = await generateAccessToken(
+        result.userId,
+        result.tokenVersion
+      );
     } catch (error) {
       let rollbackOutcome = { rolledBack: false, reason: "rollback_error" };
       try {
@@ -278,31 +339,205 @@ async function getMe(req, res, next) {
       .lean();
 
     if (!user || user.accountStatus !== "active") {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication failed.",
-        code: "AUTHENTICATION_FAILED",
-      });
+      return sendAuthenticationFailed(res);
     }
 
     return res.status(200).json({
       success: true,
       message: "Profile retrieved successfully.",
       data: {
-        user: {
-          ...formatAuthUser(user),
-          preferences: user.preferences || {
-            diet: [],
-            cuisines: [],
-            allergies: [],
-            excludedIngredients: [],
-          },
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        },
+        user: formatProfileUser(user),
       },
     });
   } catch (error) {
+    return next(error);
+  }
+}
+
+async function updateMe(req, res, next) {
+  try {
+    const validated = updateProfileSchema.parse(req.body);
+
+    // Dot-path $set preserves omitted preferences fields (never wipes allergies)
+    const updateFields = {};
+    if (validated.name !== undefined) {
+      updateFields.name = validated.name;
+    }
+    if (validated.preferences) {
+      for (const field of [
+        "diet",
+        "cuisines",
+        "allergies",
+        "excludedIngredients",
+      ]) {
+        if (validated.preferences[field] !== undefined) {
+          updateFields[`preferences.${field}`] = validated.preferences[field];
+        }
+      }
+    }
+
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: req.user.id, accountStatus: "active" },
+      { $set: updateFields },
+      { returnDocument: "after", runValidators: true }
+    )
+      .select("name email role accountStatus preferences createdAt updatedAt")
+      .lean();
+
+    if (!updatedUser) {
+      return sendAuthenticationFailed(res);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      data: {
+        user: formatProfileUser(updatedUser),
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function changePassword(req, res, next) {
+  let sessionsRevoked = false;
+
+  try {
+    const { currentPassword, newPassword } = changePasswordSchema.parse(
+      req.body
+    );
+
+    const user = await User.findById(req.user.id)
+      .select("accountStatus tokenVersion +passwordHash")
+      .lean();
+
+    if (!user || user.accountStatus !== "active") {
+      return sendAuthenticationFailed(res);
+    }
+
+    const isCurrentValid = await verifyPassword(
+      currentPassword,
+      user.passwordHash
+    );
+    if (!isCurrentValid) {
+      return sendInvalidCurrentPassword(res);
+    }
+
+    const newPasswordHash = await hashPassword(newPassword);
+
+    const outcome = await withUserSessionLock(req.user.id, async (lock) => {
+      const now = new Date();
+
+      await assertLockOwned(lock);
+
+      const latest = await User.findById(req.user.id)
+        .select("accountStatus tokenVersion +passwordHash")
+        .lean();
+
+      if (!latest || latest.accountStatus !== "active") {
+        return { status: "inactive" };
+      }
+
+      if (latest.passwordHash !== user.passwordHash) {
+        return { status: "hash_changed" };
+      }
+
+      // Mandatory ordering: revoke all active sessions BEFORE updating passwordHash
+      // and incrementing tokenVersion. Never restore revoked sessions on failure.
+      await revokeAllActiveSessions(
+        req.user.id,
+        now,
+        "password_changed",
+        lock
+      );
+      sessionsRevoked = true;
+
+      await assertLockOwned(lock);
+
+      const updated = await User.updateOne(
+        {
+          _id: req.user.id,
+          accountStatus: "active",
+          passwordHash: user.passwordHash,
+        },
+        {
+          $set: { passwordHash: newPasswordHash },
+          $inc: { tokenVersion: 1 },
+        }
+      );
+
+      if (updated.modifiedCount !== 1) {
+        return { status: "update_failed" };
+      }
+
+      return { status: "updated" };
+    });
+
+    if (outcome.status === "inactive") {
+      return sendAuthenticationFailed(res);
+    }
+
+    if (outcome.status === "hash_changed") {
+      return sendInvalidCurrentPassword(res);
+    }
+
+    if (outcome.status === "update_failed") {
+      clearRefreshTokenCookie(res);
+      return sendInvalidCurrentPassword(res);
+    }
+
+    clearRefreshTokenCookie(res);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully. Please sign in again.",
+      data: {},
+    });
+  } catch (error) {
+    if (sessionsRevoked) {
+      // Sessions are already revoked and must NOT be restored; clear the dead cookie
+      clearRefreshTokenCookie(res);
+    }
+    return next(error);
+  }
+}
+
+async function deleteAccount(req, res, next) {
+  try {
+    const { password } = deleteAccountSchema.parse(req.body);
+
+    const user = await User.findById(req.user.id)
+      .select("accountStatus +passwordHash")
+      .lean();
+
+    if (!user || user.accountStatus !== "active") {
+      return sendAuthenticationFailed(res);
+    }
+
+    const isPasswordValid = await verifyPassword(password, user.passwordHash);
+    if (!isPasswordValid) {
+      return sendInvalidCredentials(res);
+    }
+
+    const result = await deleteAccountAndData(req.user.id, user.passwordHash);
+    if (result.status !== "deleted") {
+      return sendInvalidCredentials(res);
+    }
+
+    clearRefreshTokenCookie(res);
+
+    return res.status(200).json({
+      success: true,
+      message: "Account deleted successfully.",
+      data: {
+        deleted: true,
+      },
+    });
+  } catch (error) {
+    if (error && error.deletionLocked) {
+      clearRefreshTokenCookie(res);
+    }
     return next(error);
   }
 }
@@ -313,4 +548,7 @@ module.exports = {
   refresh,
   logout,
   getMe,
+  updateMe,
+  changePassword,
+  deleteAccount,
 };
