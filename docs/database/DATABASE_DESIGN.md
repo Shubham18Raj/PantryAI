@@ -229,23 +229,26 @@ Batch & Expiry Rules:
 - Adding the same `ingredientId` with a different expiry date creates a **separate batch** rather than overwriting existing items.
 - During recipe matching, non-expired batches sharing an `ingredientId` are summed in `canonicalUnit`, and the earliest `expiryDate` determines expiry-priority ranking (FEFO: first-expired, first-out). Expired batches are excluded from matching and surfaced in `/expiring`.
 
-### 4.5 `mealplans`
+### 4.5 `mealplans` *(Implemented)*
 
-Stores weekly meal plans per user.
+Stores user-owned meal plans with bounded embedded meal slots (`backend/src/models/MealPlan.js`, collection `mealplans`, `timestamps: true`).
 
 ```json
 {
   "_id": "ObjectId",
   "userId": "ObjectId",
-  "weekStartDate": "Date",
+  "name": "Weekly Plan",
+  "startDate": "2026-12-01T00:00:00.000Z",
+  "endDate": "2026-12-07T00:00:00.000Z",
   "meals": [
     {
       "_id": "ObjectId",
-      "date": "Date",
+      "date": "2026-12-01T00:00:00.000Z",
       "mealType": "lunch",
       "recipeId": "ObjectId",
       "servings": 2,
-      "status": "planned"
+      "status": "planned",
+      "notes": null
     }
   ],
   "createdAt": "Date",
@@ -253,9 +256,22 @@ Stores weekly meal plans per user.
 }
 ```
 
-Notes:
-- `weekStartDate` is **normalized server-side to Monday `00:00:00.000Z`** before querying or saving, ensuring the unique compound index `(userId, weekStartDate)` prevents duplicate plans for the same week regardless of client timezone or weekday input.
-- Marking a meal `"cooked"` does **not** silently deduct inventory in MVP; the UI may prompt the user to log a `cookinghistory` entry and adjust inventory manually.
+Field constraints & notes (matching `backend/src/models/MealPlan.js`):
+- `userId`: required `ObjectId` (`ref: "User"`), `immutable: true`.
+- `name`: required trimmed string, `1–100` characters.
+- `startDate` / `endDate`: required `Date` values normalized to UTC calendar midnight via `normalizeExpiryDate` (rejects impossible/rollover dates such as `2026-02-31` and `2026-02-31T00:00:00.000Z` and non-date types).
+- **Duration constraint:** `endDate >= startDate`, minimum `1` and maximum `31` **inclusive UTC calendar dates**.
+- **`meals[]` embedded subdocuments (`_id: true`, default `[]`, maximum `100` entries):**
+  - `date`: required UTC-midnight `Date` within `[startDate, endDate]`.
+  - `mealType`: lowercase enum `"breakfast" | "lunch" | "dinner" | "snack"`.
+  - `recipeId`: required `ObjectId` (`ref: "Recipe"`).
+  - `servings`: required integer `1–50`.
+  - `status`: lowercase enum `"planned" | "cooked" | "skipped"`, default `"planned"`.
+  - `notes`: optional nullable trimmed string, max `200` characters, default `null`.
+- **Duplicate slot rule:** Multiple *different* recipes are allowed in the same `(date, mealType)` slot, while duplicate `(date, mealType, recipeId)` combinations within the same plan are rejected (enforced both in document validation and atomically inside MongoDB `findOneAndUpdate` filters).
+- Marking a meal `"cooked"` does **not** automatically deduct pantry stock in MVP.
+- Updating `startDate`/`endDate` rejects ranges that would orphan existing scheduled meals (`409 MEAL_PLAN_DATE_CONFLICT`).
+- `toJSON` strips `__v`.
 
 ### 4.6 `favorites`
 
@@ -384,7 +400,7 @@ erDiagram
 | `ingredients` | Unique `normalizedName`; text index `(name, aliases)`; index `category`; multikey `aliases` |
 | `recipes` | Unique `slug` (`recipe_slug_unique`); text `(name, description)` with weights `{ name: 5, description: 1 }` (`recipe_text_search_idx`); `(isPublished, createdAt: -1, _id: -1)` (`recipe_published_created_idx`); `(isPublished, cuisine, difficulty, cookingTime)` (`recipe_filter_idx`); `(isPublished, category)` (`recipe_category_idx`); multikey `dietaryTags` (`recipe_dietary_tags_idx`); multikey `allergens` (`recipe_allergens_idx`). *(Deferred: `ingredients.ingredientId` index until `Ingredient` model exists.)* |
 | `inventories` | Unique `userId` |
-| `mealplans` | Unique `(userId, weekStartDate)` |
+| `mealplans` | `(userId, startDate: -1, _id: -1)` (`mealplan_user_start_idx`); `(userId, endDate: 1)` (`mealplan_user_end_idx`) |
 | `favorites` | Unique `(userId, recipeId)` |
 | `reviews` | Unique `(userId, recipeId)`; index `(recipeId, createdAt)` |
 | `cookinghistory` | `(userId, cookedAt)` |
@@ -406,11 +422,11 @@ erDiagram
 ### Deletion & Integrity Rules
 - **Curated recipes:** Prefer soft-unpublishing (`isPublished: false`) over hard delete so `favorites`, `reviews`, `mealplans`, and `cookinghistory` references stay valid. If an admin hard-deletes a recipe, remove dependent `favorites`/`reviews` and handle missing recipe refs gracefully in history/meal plans.
 - **Ingredient deletion:** Block `DELETE /api/v1/ingredients/:id` if referenced by active `recipes` **or** any user's `inventories.items[]` (unless explicitly migrated/handled). Updating an ingredient's `name` or `allergens` propagates to affected recipes.
-- **User account deletion (no MongoDB transactions required):** Uses ordered, idempotent cleanup suitable for standalone MongoDB Community Server:
-  1. Mark `users.accountStatus = "deleting"`, set `deletionStartedAt`, and clear `refreshTokens: []` (blocks logins, refreshes, and normal API access immediately).
-  2. Delete dependent collections idempotently by `userId` in order: `chatmessages` → `conversations` → `cookinghistory` → `reviews` → `favorites` → `mealplans` → `inventories`.
+- **User account deletion (no MongoDB transactions required):** Uses ordered, idempotent cleanup suitable for standalone MongoDB Community Server (`backend/src/services/accountCleanupService.js`):
+  1. Under the per-user session lock, mark `users.accountStatus = "deleting"` and set `deletionStartedAt` (blocks logins, refreshes, and normal API access immediately).
+  2. Delete currently implemented dependent collections idempotently by `userId` in order: **`sessions` → `pantryitems` → `mealplans`**. *(Shared `recipes` and `ingredients` catalogs are never deleted.)*
   3. Delete the `users` document **last**.
-  4. **Retry/recovery:** If any step fails, the user remains locked in `accountStatus: "deleting"`; an admin CLI cleanup script or retry sweep re-runs steps 2–3 safely until complete.
+  4. **Retry/recovery:** If any step fails, the user remains locked in `accountStatus: "deleting"`; the non-blocking startup recovery sweep or `npm run cleanup:deleting-accounts` CLI script re-runs steps 2–3 safely until complete. *(Future collections such as `favorites`, `reviews`, `cookinghistory`, `conversations`, and `chatmessages` will be registered here only after their schemas exist.)*
 - **Conversation deletion:** Cascade-delete all `chatmessages` with that `conversationId` owned by the user.
 
 ## 9. Security Considerations

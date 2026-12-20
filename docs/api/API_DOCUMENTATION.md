@@ -266,7 +266,7 @@ Base path: `/api/v1/recipes`
 
 In MVP, recipes are curated and preloaded via the idempotent CLI seed script (`npm run seed:recipes`). **No community recipe publishing or admin write routes are implemented in this milestone.** All three implemented endpoints below are public, read-only, rate-limited under the general `/api/v1` limiter (`100` requests / `15` minutes per IP), and return only published recipes (`isPublished: true`).
 
-*(Route ordering: `/search` is registered before `/:id` so it is never captured as an ID parameter.)*
+*(Route ordering: `/search` and `/recommend` are registered before `/:id/availability` and `/:id` so literal segments are never captured as ID parameters.)*
 
 ### Implemented Endpoints
 
@@ -274,11 +274,12 @@ In MVP, recipes are curated and preloaded via the idempotent CLI seed script (`n
 |---|---|---|---|---|---|
 | GET | `/` | List published recipes (paginated, filterable, sortable) | No | Public | 200 |
 | GET | `/search` | MongoDB `$text` search with the same filters, sorting, and pagination | No | Public | 200 |
+| GET | `/recommend` | Deterministic pantry-based recipe recommendations with scoring breakdown | Yes | Owner | 200 |
 | GET | `/:id` | Get full details for a single published recipe | No | Public | 200 |
+| GET | `/:id/availability` | Deterministic ingredient availability check against the authenticated user's pantry | Yes | Owner | 200 |
 
 ### Planned / Deferred Endpoints *(Not Yet Implemented)*
 
-- `POST /api/v1/recipes/recommend` — deterministic ingredient matching & expiry-priority ranking (planned Phase 5).
 - `POST /api/v1/recipes`, `PUT /api/v1/recipes/:id`, `DELETE /api/v1/recipes/:id` — admin CRUD (deferred beyond current MVP milestone).
 
 ### Query Parameters (`GET /` and `GET /search`)
@@ -408,6 +409,121 @@ When no recipes match (or `total === 0`), the endpoint returns `200` with `data:
 
 *(Optional fields `category`, `prepTime`, `imageUrl`, `nutrition`, `source`, `ingredients[].ingredientId`, `ingredients[].quantity`, `ingredients[].unit`, and `ingredients[].notes` may be `null` when unavailable.)*
 
+### `GET /api/v1/recipes/:id/availability` *(Authenticated)*
+
+Requires a valid Bearer access token (`401` if missing/invalid). Evaluates one published recipe (`404 RECIPE_NOT_FOUND` if missing or unpublished; `400 INVALID_RESOURCE_ID` if malformed) strictly against the authenticated user's own `pantryitems` (never exposes another user's pantry data, `userId`, `_id`, `__v`, or `createdBy`).
+
+- **Matching priority (deterministic, no AI/fuzzy matching):**
+  1. Exact `ingredientId` match when set (`matchMethod: "id"`). Never falls back to name/alias when an explicit `ingredientId` is absent from pantry.
+  2. Exact normalized `Ingredient.normalizedName` fallback (`matchMethod: "name"`), then `Ingredient.aliases` (`matchMethod: "alias"`). Multiple distinct pantry matches report `status: "ambiguous"`.
+- **Expiry rules:** Expired pantry items (`daysRemaining < 0`) report `status: "expired"` and never count as available. Items expiring today (`daysRemaining === 0`) remain usable.
+- **Unit conversions:** Uses exact intra-dimension conversions or explicit per-ingredient `unitConversions` overrides only. Incompatible dimensions or unknown/missing units report `status: "unit_mismatch"` without inventing quantities.
+- **Deterministic 4-pass stock allocation (anti-double-count):**
+  1. Required ingredients with explicit quantities (deduct exact canonical amounts).
+  2. Required ingredients with unspecified quantities (`quantity: null`).
+  3. Optional ingredients with explicit quantities.
+  4. Optional ingredients with unspecified quantities (`quantity: null`).
+  Results in `ingredients[]` are always returned in the **original recipe order**.
+- **Shared unquantified stock uncertainty:** Unspecified-quantity lines never invent deductions. If usable stock remains, they return `status: "available"`; if higher-priority allocations exhausted stock, they return `status: "insufficient"` with `reason: "already_allocated"`. When multiple recipe lines share one pantry item and at least one has `quantity: null`, every affected line sets `sharedUnquantifiedStock: true` and unquantified available lines use `reason: "shared_unquantified_stock"`.
+- **Metrics semantics:**
+  - `availabilityPercent` (`0`–`100`): Rounded percentage of **required** ingredient lines with `status: "available"`. It measures line-level readiness, **not** partial quantity coverage (`insufficient`, `expired`, `missing`, `unit_mismatch`, and `ambiguous` required lines contribute `0%`). Returns `0` when `requiredCount === 0`.
+  - `isCookable` (`boolean`): `true` only when `requiredCount > 0` and every required ingredient line is `available`. Optional ingredients do **not** affect `availabilityPercent` or `isCookable`.
+
+**200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Recipe availability calculated successfully.",
+  "data": {
+    "recipe": {
+      "id": "6765f1a2b3c4d5e6f7a8b9c0",
+      "slug": "quick-vegetable-poha",
+      "name": "Quick Vegetable Poha",
+      "servings": 2
+    },
+    "isCookable": false,
+    "availabilityPercent": 50,
+    "summary": {
+      "totalIngredients": 3,
+      "requiredCount": 2,
+      "optionalCount": 1,
+      "availableRequiredCount": 1,
+      "missingRequiredCount": 0,
+      "insufficientRequiredCount": 1,
+      "expiredRequiredCount": 0,
+      "unitMismatchRequiredCount": 0,
+      "ambiguousRequiredCount": 0,
+      "missingOptionalCount": 1
+    },
+    "ingredients": [
+      {
+        "name": "salt",
+        "required": true,
+        "recipeQuantity": null,
+        "recipeUnit": null,
+        "matchMethod": "id",
+        "sharedUnquantifiedStock": true,
+        "status": "insufficient",
+        "reason": "already_allocated",
+        "conversion": {
+          "canonicalUnit": "ml",
+          "requiredQuantity": null,
+          "availableQuantity": 0,
+          "shortfallQuantity": null
+        },
+        "pantryItem": {
+          "id": "6765f1a2b3c4d5e6f7a8b9d2",
+          "ingredientId": "6765f1a2b3c4d5e6f7a8b9c1",
+          "ingredientName": "Salt",
+          "quantity": 2,
+          "unit": "tsp",
+          "expiryDate": null,
+          "daysRemaining": null,
+          "expiryStatus": "no_expiry"
+        }
+      }
+    ]
+  }
+}
+```
+
+Ingredient statuses: `"available"`, `"insufficient"`, `"missing"`, `"expired"`, `"unit_mismatch"`, `"ambiguous"`.
+
+### `GET /api/v1/recipes/recommend` *(Authenticated)*
+
+Requires a valid Bearer access token (`401` if missing/invalid). Reuses the exact `recipeAvailabilityService` matching, conversion, expiry, and 4-pass allocation rules across all eligible published recipes.
+
+**Query parameters** (strict Zod validation; unknown keys rejected with `400 VALIDATION_ERROR`):
+- `cuisine`, `category`, `diet`, `difficulty`, `maxCookingTime` (`0`–`1440`), `excludeAllergens` (comma-separated, max 20)
+- `expiringSoonDays` (`1`–`90`, default `7`) — controls the recommendation expiry bonus only (does not alter Step 7 availability expiry status)
+- `onlyCookable` (`"true"`/`"false"`, default `false`)
+- `usePreferences` (`"true"`/`"false"`, default `true`)
+- `page` (`1`–`1000`, default `1`), `limit` (`1`–`50`, default `12`)
+
+**Preference & safety rules:**
+- **Saved allergies (`User.preferences.allergies`)** are **always** enforced as hard exclusions and unioned with query `excludeAllergens`, even when `usePreferences=false`. *(Matching uses declared recipe allergen metadata only; it does not guarantee protection against undeclared allergens or cross-contamination.)*
+- **Saved dietary preferences (`User.preferences.diet`)** apply when `usePreferences=true` and are **intersected** with any query `diet` (never weakened — e.g., saved `vegan` + query `vegetarian` returns only `vegan` recipes).
+- **Saved excluded ingredients (`User.preferences.excludedIngredients`)** apply as exact normalized hard exclusions when `usePreferences=true`.
+- **Saved cuisines (`User.preferences.cuisines`)** add a `+5` ranking bonus when `usePreferences=true`. An explicit `cuisine` query parameter remains a hard filter.
+
+**Scoring formula** *(named constants in `recipeRecommendationService.js`)*:
+
+`score = availabilityScore + cookableBonus + expiryBonus + cuisinePreferenceBonus - missingPenalty - insufficientPenalty - expiredPenalty - unitMismatchPenalty - ambiguousPenalty`
+
+- `availabilityScore`: `availabilityPercent * 0.6` (`0`–`60`)
+- `cookableBonus`: `+25` if `isCookable === true`
+- `expiryBonus`: `+10` per unique expiring-soon required pantry item used, `+3` per unique expiring-soon optional pantry item used, capped at **`+25`** (expired items never earn bonuses; each pantry item is counted at most once)
+- `cuisinePreferenceBonus`: `+5` if `recipe.cuisine` matches saved preferences
+- Penalties (required lines only): missing `-8`, insufficient `-4`, expired `-6`, unit mismatch `-2`, ambiguous `-2`
+- Recipes with `requiredCount === 0` are excluded.
+- Tie-breaking order: `score` desc → `isCookable` desc → `availabilityPercent` desc → `missingRequiredCount` asc → `cookingTime` asc → `name` asc → `id` asc.
+- Empty pantry returns eligible published recipes with `availabilityPercent: 0` (unless `onlyCookable=true`).
+
+**Scaling note:** For the MVP catalog, all eligible published candidates are scored in memory before pagination to guarantee exact global ranking and pagination metadata. Larger catalogs (thousands+ recipes) should introduce a bounded candidate pre-filter in a future iteration.
+
+**200 OK** response shape includes `data: [{ recipe, recommendation: { score, isCookable, availabilityPercent, scoreBreakdown, expiringIngredientsUsed, summary } }]` and `meta: { page, limit, total, totalPages, expiringSoonDays, preferencesApplied, effectiveAllergens }`. Public fields only (never exposes `userId`, `createdBy`, `isPublished`, `_id`, or `__v`).
+
 ### Error Responses
 
 | Status | Code | When |
@@ -481,6 +597,78 @@ All fields optional (at least one required):
 ```
 
 `expiryStatus` is one of `"expired"`, `"expiring_soon"`, or `"fresh"`. Items remain usable through `23:59:59.999Z` of their `expiryDate` calendar day.
+
+## 7b. Meal Planning & Shopping List APIs *(Implemented)*
+
+Base path: `/api/v1/meal-plans`
+
+All nine endpoints require a valid Bearer access token (`401` if missing/invalid) and scope every read/write strictly by `req.user.id`. Accessing or modifying another user's plan, meal slot, or shopping list returns `404` without leaking existence. Unknown fields, `userId` injection, and `recipeId` edits on `PATCH` are rejected with `400 VALIDATION_ERROR`.
+
+Public responses map `_id` → `id` and never expose `userId`, `_id`, `__v`, `createdBy`, or `isPublished`.
+
+| Method | Endpoint | Description | Auth | Role | Success |
+|---|---|---|---|---|---|
+| POST | `/` | Create a new meal plan (`name`, `startDate`, `endDate`) | Yes | Owner | 201 |
+| GET | `/` | List authenticated user's meal plans (paginated, optional `activeOn`) | Yes | Owner | 200 |
+| GET | `/:id` | Get plan details with scheduled meals sorted deterministically and public recipe summaries | Yes | Owner | 200 |
+| PATCH | `/:id` | Update `name`, `startDate`, and/or `endDate` (rejects shrinking over existing meals with `409`) | Yes | Owner | 200 |
+| DELETE | `/:id` | Delete a meal plan and all embedded meals atomically | Yes | Owner | 200 |
+| POST | `/:id/meals` | Add a published recipe to a `(date, mealType)` slot | Yes | Owner | 201 |
+| PATCH | `/:id/meals/:mealId` | Update `date`, `mealType`, `servings`, `status`, or `notes` on a scheduled meal | Yes | Owner | 200 |
+| DELETE | `/:id/meals/:mealId` | Remove a scheduled meal atomically via `$pull` | Yes | Owner | 200 |
+| GET | `/:id/shopping-list` | Dynamically calculate missing, insufficient, unconvertible, and ambiguous ingredients | Yes | Owner | 200 |
+
+### Request Validation & Key Parameters
+
+- **`POST /`** — `{ name, startDate, endDate }`: `name` trimmed `1–100` chars; `startDate`/`endDate` strict ISO date/datetime strings normalized to UTC midnight (`endDate >= startDate`, `1–31` inclusive calendar dates; impossible/rollover dates rejected).
+- **`GET /`** — query params: optional `activeOn` (strict ISO date/datetime → UTC midnight matching `startDate <= activeOn <= endDate`), `page` (`1–1000`, default `1`), `limit` (`1–50`, default `12`). Sorted deterministically by `{ startDate: -1, _id: -1 }`.
+- **`PATCH /:id`** — at least one of `{ name, startDate, endDate }`. Single-date updates are validated against the existing counterpart date and guarded atomically against concurrent date changes and orphaned meals (`409 MEAL_PLAN_DATE_CONFLICT`).
+- **`POST /:id/meals`** — `{ date, mealType, recipeId, servings?, notes? }`: `mealType` ∈ `breakfast | lunch | dinner | snack`; `recipeId` must reference a published `Recipe` (`404 RECIPE_NOT_FOUND`); `servings` optional integer `1–50` (defaults to `recipe.servings`); `notes` optional nullable trimmed string max `200`. Enforces `startDate <= date <= endDate`, max `100` meals per plan, and no duplicate `(date, mealType, recipeId)` atomically via MongoDB single-document conditional `findOneAndUpdate`.
+- **`PATCH /:id/meals/:mealId`** — at least one of `{ date, mealType, servings, status, notes }`; `status` ∈ `planned | cooked | skipped`. Uses `arrayFilters` and conditional `$and` / `$not: $elemMatch` filters to prevent concurrent duplicate slot moves (`409 DUPLICATE_MEAL_SLOT` / `409 MEAL_UPDATE_CONFLICT`). `recipeId` changes are rejected.
+- **`GET /:id` unavailable recipes:** Meals referencing a recipe that was later unpublished or deleted return `recipe: null`, and their IDs appear in `meta.unavailableRecipes`.
+
+### `GET /api/v1/meal-plans/:id/shopping-list?includeOptional=false`
+
+Calculated dynamically without mutating any `PantryItem`, `Recipe`, or `MealPlan` records:
+
+- **Query parameter:** `includeOptional` strict `"true"` / `"false"` string, default `false`.
+- **Eligible meals:** Includes only `status === "planned"`. `cooked` and `skipped` meals are excluded. Optional recipe ingredients are excluded unless `includeOptional=true`.
+- **Ingredient resolution priority (4 batch reads, cached per distinct recipe):**
+  1. Explicit `ingredientId` → exact `Ingredient` catalog ID only (never falls back to name if missing).
+  2. Exact catalog `normalizedName`.
+  3. Exact catalog alias.
+  4. Unlinked exact normalized name (never deducts pantry stock).
+  - Multiple catalog matches mark the group `ambiguous` without guessing or deducting stock. Different names resolving to the same canonical `Ingredient` ID (e.g., `"aloo"` and `"potato"`) aggregate into one group even with an empty pantry.
+- **Serving scaling & conversions:** Scales each quantified ingredient by `meal.servings / recipe.servings` (guarded against non-positive/non-finite servings — invalid `recipe.servings` skips division and reports `invalid_recipe_servings` in `meta.unavailableRecipes` and `unconvertibleEntries`). Uses dimension-safe `convertToCanonical()` only; never guesses cross-dimension or size conversions.
+- **Pantry allocation & expiry:** Allocates each `PantryItem` at most once per canonical `Ingredient` group. Expired stock (`daysRemaining < 0`) is excluded from usable stock and surfaced via `expiredStock: true` and `expiredPantry`. Unconvertible pantry units are flagged in `unconvertibleEntries` and never treated as usable.
+- **Deterministic primary status precedence:**
+  1. `ambiguous` — catalog identity is ambiguous.
+  2. `unconvertible` — any required entry is unconvertible or unspecified (`"to taste"`), even if convertible stock alone covers the known portion.
+  3. `unavailable` — no usable stock exists for an otherwise measurable requirement (missing or expired).
+  4. `insufficient` — usable stock covers part of the measurable requirement.
+  5. `sufficient` — fully covered (omitted from `items[]`, counted in `summary.coveredCount`).
+  - `shortfallQuantity`, `expiredStock`, `expiredPantry`, `hasUnspecifiedQuantity`, `unconvertibleEntries`, `unspecifiedEntries`, `needsManualReview`, and `sources` are preserved independently of primary status.
+- **Response structure (`200 OK`):** `data: { items, summary: { totalGroups, toBuyCount, unavailableCount, insufficientCount, unconvertibleCount, ambiguousCount, coveredCount } }` and `meta: { mealPlanId, mealsEvaluated, includeOptional, unavailableRecipes }`.
+
+### Error Responses
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Invalid body/query, unknown fields, `userId` injection, invalid/rollover dates, reversed or `> 31`-day range, empty `PATCH`. |
+| `400` | `INVALID_RESOURCE_ID` | `:id` or `:mealId` is not a strict 24-hex MongoDB `ObjectId`. |
+| `400` | `MEAL_DATE_OUT_OF_RANGE` | Meal `date` falls outside `[startDate, endDate]`. |
+| `401` | `AUTHENTICATION_REQUIRED` / `AUTHENTICATION_FAILED` | Missing, invalid, or expired Bearer access token. |
+| `404` | `MEAL_PLAN_NOT_FOUND` | Plan does not exist or belongs to another user. |
+| `404` | `MEAL_NOT_FOUND` | Meal slot does not exist in the owned plan. |
+| `404` | `RECIPE_NOT_FOUND` | Referenced recipe does not exist or has `isPublished: false`. |
+| `409` | `DUPLICATE_MEAL_SLOT` | Duplicate `(date, mealType, recipeId)` combination in the same plan. |
+| `409` | `MEAL_PLAN_DATE_CONFLICT` | Date update would orphan existing scheduled meals or dates changed concurrently. |
+| `409` | `MEAL_PLAN_LIMIT_EXCEEDED` | Plan already contains `100` meals. |
+| `409` | `MEAL_UPDATE_CONFLICT` / `MEAL_PLAN_CONFLICT` | Concurrent modification conflict; refresh and retry. |
+
+### Account Deletion Cleanup
+
+Account deletion (`DELETE /api/v1/auth/me` and recovery sweep) deletes user-owned dependent collections in strict order: **`sessions` → `pantryitems` → `mealplans` → `users`**. Shared `recipes` and `ingredients` are never deleted. Interrupted deletions remain locked in `accountStatus: "deleting"` and retry idempotently via the startup recovery sweep or `npm run cleanup:deleting-accounts`.
 
 ## 8. Substitutions & Optional AI Assistant APIs
 
