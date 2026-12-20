@@ -12,6 +12,7 @@ const pantryRoutes = require("./routes/pantryRoutes");
 const mealPlanRoutes = require("./routes/mealPlanRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
@@ -73,6 +74,7 @@ app.use("/api/v1/pantry", pantryRoutes);
 app.use("/api/v1/meal-plans", mealPlanRoutes);
 app.use("/api/v1/favorites", favoriteRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/ai", aiRoutes);
 
 // Handle unknown routes and centralize error responses (must be registered last)
 app.use(notFound);

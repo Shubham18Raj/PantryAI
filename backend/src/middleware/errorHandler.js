@@ -88,10 +88,6 @@ function errorHandler(err, req, res, next) {
     response.errors = errors;
   }
 
-  if (config.isDevelopment && err && err.stack) {
-    response.stack = err.stack;
-  }
-
   res.status(statusCode).json(response);
 }
 

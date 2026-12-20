@@ -134,11 +134,16 @@ const envSchema = z.object({
   ),
   OLLAMA_ENABLED: booleanStringSchema.default(false),
   OLLAMA_BASE_URL: httpUrlSchema.default("http://127.0.0.1:11434"),
+  OLLAMA_MODEL: nonEmptyStringSchema.default("qwen3:1.7b"),
   OLLAMA_HEALTH_TIMEOUT_MS: parseStrictInteger(
     1,
     undefined,
     "Timeout"
   ).default(1500),
+  AI_ENABLED: booleanStringSchema.default(true),
+  AI_TIMEOUT_MS: parseStrictInteger(1000, 120000, "AI_TIMEOUT_MS").default(
+    30000
+  ),
   JWT_SECRET: jwtSecretSchema,
   JWT_ISSUER: nonEmptyStringSchema.default("pantryai-api"),
   JWT_AUDIENCE: nonEmptyStringSchema.default("pantryai-client"),
@@ -179,7 +184,10 @@ const config = Object.freeze({
   mongodbTestUri: parsed.data.MONGODB_TEST_URI,
   ollamaEnabled: parsed.data.OLLAMA_ENABLED,
   ollamaBaseUrl: parsed.data.OLLAMA_BASE_URL,
+  ollamaModel: parsed.data.OLLAMA_MODEL,
   ollamaHealthTimeoutMs: parsed.data.OLLAMA_HEALTH_TIMEOUT_MS,
+  aiEnabled: parsed.data.AI_ENABLED,
+  aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,
   jwtSecret: parsed.data.JWT_SECRET,
   jwtIssuer: parsed.data.JWT_ISSUER,
   jwtAudience: parsed.data.JWT_AUDIENCE,
