@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  --bg-canvas: #fbf9f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3efe6;
+  --bg-elevated: #ffffff;
+
+  --text-primary: #1c2420;
+  --text-secondary: #536058;
+  --text-muted: #78847c;
+
+  --border-subtle: #e7e2d7;
+  --border-strong: #d5cec0;
+
+  --brand-primary: #1e4d3b;
+  --brand-primary-hover: #163b2d;
+  --brand-primary-soft: #e6f0eb;
+  --brand-primary-fg: #ffffff;
+
+  --brand-sage: #648772;
+  --brand-sage-soft: #edf3ef;
+
+  --accent-terracotta: #c86d51;
+  --accent-terracotta-soft: #faeee9;
+
+  --status-warning: #b7791f;
+  --status-warning-soft: #fdf4e3;
+  --status-danger: #b84a39;
+  --status-danger-soft: #fcebdf;
+  --status-success: #2a6f4e;
+  --status-success-soft: #e7f4ed;
+
+  --shadow-xs: 0 1px 2px rgba(28, 36, 32, 0.04);
+  --shadow-sm: 0 2px 8px rgba(28, 36, 32, 0.05), 0 1px 2px rgba(28, 36, 32, 0.03);
+  --shadow-md: 0 10px 28px rgba(28, 36, 32, 0.08), 0 2px 6px rgba(28, 36, 32, 0.04);
+}
+
+.dark {
+  --bg-canvas: #101613;
+  --bg-surface: #17201b;
+  --bg-subtle: #1f2a24;
+  --bg-elevated: #1c2721;
+
+  --text-primary: #edf3ef;
+  --text-secondary: #a5b4ab;
+  --text-muted: #7b8b82;
+
+  --border-subtle: #26332c;
+  --border-strong: #34443b;
+
+  --brand-primary: #4ea07e;
+  --brand-primary-hover: #5eb38f;
+  --brand-primary-soft: #1b2f26;
+  --brand-primary-fg: #0b1611;
+
+  --brand-sage: #86aa94;
+  --brand-sage-soft: #1d2c24;
+
+  --accent-terracotta: #de8466;
+  --accent-terracotta-soft: #31211c;
+
+  --status-warning: #e2ad4f;
+  --status-warning-soft: #2e2514;
+  --status-danger: #e47d69;
+  --status-danger-soft: #321f1c;
+  --status-success: #5bbf90;
+  --status-success-soft: #192d23;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Surface utility classes */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.surface-card-hover:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 25%,
+    color-mix(in srgb, var(--bg-subtle) 65%, var(--bg-surface)) 50%,
+    var(--bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .surface-card-hover:hover {
+    transform: none;
+  }
+}
