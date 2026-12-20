@@ -43,8 +43,26 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 12;
 const MAX_COOKING_TIME = 1440;
 const MAX_EXCLUDE_ALLERGENS = 20;
+const DEFAULT_EXPIRING_SOON_DAYS = 7;
+const MAX_EXPIRING_SOON_DAYS = 90;
 
 const dedupe = (items) => [...new Set(items)];
+
+const booleanQuerySchema = (label, defaultValue) =>
+  z
+    .string({ error: `${label} must be "true" or "false".` })
+    .trim()
+    .transform((value, ctx) => {
+      const normalized = value.toLowerCase();
+      if (normalized === "true") return true;
+      if (normalized === "false") return false;
+      ctx.addIssue({
+        code: "custom",
+        message: `${label} must be "true" or "false".`,
+      });
+      return z.NEVER;
+    })
+    .default(defaultValue);
 
 const isValidHttpUrl = (value) => {
   if (typeof value !== "string" || value.length === 0) {
@@ -173,6 +191,20 @@ const searchRecipesQuerySchema = z.strictObject({
     .min(1, "Search query q must be at least 1 character.")
     .max(100, "Search query q cannot exceed 100 characters."),
   ...baseRecipeFilterFields,
+});
+
+const { sort: _unusedSort, ...recommendFilterFields } = baseRecipeFilterFields;
+
+const recommendRecipesQuerySchema = z.strictObject({
+  ...recommendFilterFields,
+  expiringSoonDays: strictIntQuerySchema({
+    label: "expiringSoonDays",
+    min: 1,
+    max: MAX_EXPIRING_SOON_DAYS,
+    defaultValue: DEFAULT_EXPIRING_SOON_DAYS,
+  }),
+  onlyCookable: booleanQuerySchema("onlyCookable", false),
+  usePreferences: booleanQuerySchema("usePreferences", true),
 });
 
 const objectIdStringSchema = (label) =>
@@ -387,6 +419,7 @@ module.exports = {
   RECIPE_SORT_OPTIONS,
   listRecipesQuerySchema,
   searchRecipesQuerySchema,
+  recommendRecipesQuerySchema,
   recipeIdParamSchema,
   seedRecipeSchema,
 };

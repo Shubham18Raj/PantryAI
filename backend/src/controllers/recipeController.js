@@ -2,8 +2,15 @@ const Recipe = require("../models/Recipe");
 const {
   listRecipesQuerySchema,
   searchRecipesQuerySchema,
+  recommendRecipesQuerySchema,
   recipeIdParamSchema,
 } = require("../validators/recipeValidators");
+const {
+  calculateRecipeAvailability,
+} = require("../services/recipeAvailabilityService");
+const {
+  getRecipeRecommendations,
+} = require("../services/recipeRecommendationService");
 
 const RECIPE_LIST_PROJECTION = Object.freeze({
   _id: 1,
@@ -260,8 +267,67 @@ async function getRecipeById(req, res, next) {
   }
 }
 
+async function getRecipeAvailability(req, res, next) {
+  try {
+    const parsed = recipeIdParamSchema.safeParse(req.params);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid resource identifier.",
+        code: "INVALID_RESOURCE_ID",
+      });
+    }
+
+    const result = await calculateRecipeAvailability({
+      recipeId: parsed.data.id,
+      userId: req.user.id,
+    });
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Recipe not found.",
+        code: "RECIPE_NOT_FOUND",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Recipe availability calculated successfully.",
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function recommendRecipes(req, res, next) {
+  try {
+    const parsed = recommendRecipesQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return next(parsed.error);
+    }
+
+    const result = await getRecipeRecommendations({
+      userId: req.user.id,
+      params: parsed.data,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Recipe recommendations retrieved successfully.",
+      data: result.data,
+      meta: result.meta,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   listRecipes,
   searchRecipes,
+  recommendRecipes,
   getRecipeById,
+  getRecipeAvailability,
 };
