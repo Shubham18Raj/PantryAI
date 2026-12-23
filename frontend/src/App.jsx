@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import toast from 'react-hot-toast'
@@ -13,21 +13,53 @@ import {
 import { ThemeProvider } from './context/ThemeContext'
 import { Sidebar } from './components/layout/Sidebar'
 import { Navbar } from './components/layout/Navbar'
-import { Dashboard } from './pages/Dashboard'
-import { IngredientsPage } from './pages/IngredientsPage'
-import { PantryPage } from './pages/PantryPage'
-import { RecipesPage } from './pages/RecipesPage'
-import { RecipeDetailPage } from './pages/RecipeDetailPage'
-import { MealPlannerPage } from './pages/MealPlannerPage'
-import { ShoppingListPage } from './pages/ShoppingListPage'
-import { FavoritesPage } from './pages/FavoritesPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { AssistantPage } from './pages/AssistantPage'
-import { LoginPage } from './pages/LoginPage'
-import { RegisterPage } from './pages/RegisterPage'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { EmptyState } from './components/ui/EmptyState'
 import { Button } from './components/ui/Button'
+import { PageLoader } from './components/ui/PageLoader'
+
+function lazyNamed(loader, exportName) {
+  return lazy(() =>
+    loader().then((module) => ({ default: module[exportName] })),
+  )
+}
+
+const Dashboard = lazyNamed(() => import('./pages/Dashboard'), 'Dashboard')
+const IngredientsPage = lazyNamed(
+  () => import('./pages/IngredientsPage'),
+  'IngredientsPage',
+)
+const PantryPage = lazyNamed(() => import('./pages/PantryPage'), 'PantryPage')
+const RecipesPage = lazyNamed(() => import('./pages/RecipesPage'), 'RecipesPage')
+const RecipeDetailPage = lazyNamed(
+  () => import('./pages/RecipeDetailPage'),
+  'RecipeDetailPage',
+)
+const MealPlannerPage = lazyNamed(
+  () => import('./pages/MealPlannerPage'),
+  'MealPlannerPage',
+)
+const ShoppingListPage = lazyNamed(
+  () => import('./pages/ShoppingListPage'),
+  'ShoppingListPage',
+)
+const FavoritesPage = lazyNamed(
+  () => import('./pages/FavoritesPage'),
+  'FavoritesPage',
+)
+const SettingsPage = lazyNamed(
+  () => import('./pages/SettingsPage'),
+  'SettingsPage',
+)
+const AssistantPage = lazyNamed(
+  () => import('./pages/AssistantPage'),
+  'AssistantPage',
+)
+const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage')
+const RegisterPage = lazyNamed(
+  () => import('./pages/RegisterPage'),
+  'RegisterPage',
+)
 
 const SECTION_META = {
   recipes: {
@@ -118,7 +150,8 @@ function AppLayout() {
         />
 
         <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          {activePage === 'dashboard' ? (
+          <Suspense fallback={<PageLoader label="Loading workspace view…" />}>
+            {activePage === 'dashboard' ? (
             <Dashboard
               searchQuery={searchQuery}
               onSearchChange={(event) => setSearchQuery(event.target.value)}
@@ -176,7 +209,8 @@ function AppLayout() {
                 </Button>
               </div>
             </div>
-          )}
+            )}
+          </Suspense>
         </main>
       </div>
     </div>
@@ -188,8 +222,22 @@ function App() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/login"
+            element={
+              <Suspense fallback={<PageLoader fullScreen label="Loading sign in…" />}>
+                <LoginPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <Suspense fallback={<PageLoader fullScreen label="Loading registration…" />}>
+                <RegisterPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/"
             element={

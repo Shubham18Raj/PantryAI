@@ -10,6 +10,7 @@ import {
   Loader2,
   RefreshCw,
   Sparkles,
+  Star,
   Users,
   UtensilsCrossed,
   XCircle,
@@ -22,9 +23,11 @@ import {
   useFavoriteStatus,
   useRemoveFavorite,
 } from '../hooks/useFavorites'
+import { useRecipeReviews } from '../hooks/useReviews'
 import { Button } from '../components/ui/Button'
 import { Skeleton } from '../components/ui/Skeleton'
 import { AddToMealPlanModal } from '../components/recipes/AddToMealPlanModal'
+import { RecipeReviewsSection } from '../components/recipes/RecipeReviewsSection'
 import { getPantryErrorMessage } from '../components/pantry/pantryConstants'
 
 const AVAILABILITY_BADGES = {
@@ -71,6 +74,11 @@ export function RecipeDetailPage({ recipeId, onBack, onGoToPlanner }) {
   const favoriteStatusQuery = useFavoriteStatus(recipeId, {
     enabled: isAuthenticated && Boolean(recipeId),
   })
+  const reviewsSummaryQuery = useRecipeReviews(recipeId, {
+    page: 1,
+    limit: 6,
+    sort: 'newest',
+  })
 
   const addFavoriteMutation = useAddFavorite({
     onSuccess: () => toast.success('Saved to Favorites'),
@@ -84,6 +92,23 @@ export function RecipeDetailPage({ recipeId, onBack, onGoToPlanner }) {
   const isFavorited = Boolean(favoriteStatusQuery.data?.data?.isFavorited)
   const isTogglingFavorite =
     addFavoriteMutation.isPending || removeFavoriteMutation.isPending
+  const reviewSummary = reviewsSummaryQuery.data?.data?.summary || {
+    averageRating: null,
+    reviewCount: 0,
+  }
+  const isReviewSummaryReady =
+    !reviewsSummaryQuery.isLoading && !reviewsSummaryQuery.isError
+  const hasHeroReviews =
+    isReviewSummaryReady &&
+    reviewSummary.reviewCount > 0 &&
+    reviewSummary.averageRating !== null
+
+  const handleScrollToReviews = () => {
+    const el = document.getElementById('recipe-reviews')
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   const handleToggleFavorite = () => {
     if (!isAuthenticated) {
@@ -222,6 +247,34 @@ export function RecipeDetailPage({ recipeId, onBack, onGoToPlanner }) {
                 <Users className="w-4 h-4 text-[var(--brand-primary)]" aria-hidden="true" />
                 {recipe.servings} serving{recipe.servings === 1 ? '' : 's'}
               </span>
+              <button
+                type="button"
+                onClick={handleScrollToReviews}
+                aria-label={
+                  hasHeroReviews
+                    ? `Rated ${reviewSummary.averageRating.toFixed(1)} out of 5 from ${reviewSummary.reviewCount} review${reviewSummary.reviewCount === 1 ? '' : 's'}. Jump to reviews.`
+                    : isReviewSummaryReady
+                      ? 'No reviews yet. Jump to reviews.'
+                      : 'Jump to reviews.'
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--status-warning-soft)] text-[var(--status-warning)] text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+              >
+                <Star
+                  className={`w-3.5 h-3.5 ${
+                    hasHeroReviews ? 'fill-[var(--status-warning)]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {hasHeroReviews ? (
+                  <span>
+                    {reviewSummary.averageRating.toFixed(1)} ({reviewSummary.reviewCount})
+                  </span>
+                ) : isReviewSummaryReady ? (
+                  <span>No reviews yet</span>
+                ) : (
+                  <span>Reviews</span>
+                )}
+              </button>
             </div>
 
             {/* Dietary Tags & Allergens */}
@@ -439,6 +492,13 @@ export function RecipeDetailPage({ recipeId, onBack, onGoToPlanner }) {
           ) : null}
         </div>
       </section>
+
+      {/* Reviews & Ratings */}
+      <RecipeReviewsSection
+        key={recipeId}
+        recipeId={recipeId}
+        recipeName={recipe.name}
+      />
 
       {mealModalOpen ? (
         <AddToMealPlanModal

@@ -5,21 +5,19 @@
 **Backend:** Node.js (LTS) + Express.js + Mongoose + Zod
 **Authentication:** Argon2id + Access JWT (`15m`, memory, `Authorization: Bearer`) + Rotating Refresh Cookie (`7d`, `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth`)
 **Base URL (Development):** `http://localhost:5000/api/v1` (via Vite dev proxy from `http://localhost:5173`)
-**Document Version:** 2.1
-**Status:** Finalized MVP API Design (Pending Implementation)
-**Date:** 2026-12-19
+**Document Version:** 2.2
+**Status:** Synchronized with Implemented Backend (Commit `ab05d86`)
+**Last Updated:** 2026-12-23
 
 ---
 
 ## 1. Introduction
 
-This document defines the planned MVP REST API for PantryAI under `/api/v1`. Every endpoint corresponds directly to the 10 MongoDB collections and modules described in [Database Design](../database/DATABASE_DESIGN.md) and [System Architecture](../architecture/SYSTEM_ARCHITECTURE.md).
-
-Core endpoints work independently of Ollama. No endpoints are implemented yet.
+This document describes the PantryAI REST API under `/api/v1`, clearly distinguishing **implemented** Express endpoints from **planned / deferred** endpoints. Core features and deterministic substitution checks work independently of Ollama.
 
 ## 2. API Conventions
 
-- **Route ordering:** Register static paths (`/search`, `/recommend`, `/expiring`, `/conversations`) **before** parameterized paths (`/:id`) in Express so dynamic matchers do not capture literal route names.
+- **Route ordering:** Register static and nested paths (`/search`, `/recommend`, `/expiring`, `/:id/substitutions`, `/recipe/:recipeId/me`) **before** parameterized paths (`/:id`) in Express so dynamic matchers do not capture literal route names.
 - **Casing:** Enums, `diet`, `allergens`, `cuisine`, `difficulty`, `mealType`, `status`, and `unit` values are lowercase.
 - **Pagination:** List and search endpoints accept `?page=1&limit=20` (server-capped, e.g., `limit <= 50`) and return `meta`.
 - **NoSQL safety:** Reject unknown fields and MongoDB operator keys (`$`, `.`) in bodies, params, and queries.
@@ -52,7 +50,7 @@ Success (paginated list):
 }
 ```
 
-*(On `POST /api/v1/recipes/recommend`, `meta` may also include `unresolvedIngredients: string[]`.)*
+*(On `GET /api/v1/recipes/recommend`, `meta` includes additional recommendation metadata described in Section 6.)*
 
 Error:
 
@@ -75,9 +73,11 @@ Error:
 - **`400 Bad Request`:** Currently returned by the centralized error handler for malformed JSON (`INVALID_JSON`), invalid identifiers (`INVALID_RESOURCE_ID`), and Zod/Mongoose validation errors (`VALIDATION_ERROR`).
 - **`422 Unprocessable Entity`:** Planned target for schema/domain validation errors once validation error codes are aligned across feature modules.
 
-## 3. Health Endpoint
+## 3. Health Endpoint *(Planned — Root `GET /` Status Implemented)*
 
-Base path: `/api/v1/health`
+The backend currently exposes a root status endpoint at `GET /` returning `200 OK` with `{ "success": true, "message": "PantryAI API is running", "data": { "service": "PantryAI API", "status": "ok" } }`. The dedicated readiness route below is planned and not yet registered in `backend/src/app.js`.
+
+Planned base path: `/api/v1/health`
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
@@ -249,16 +249,121 @@ Auth responses never include `passwordHash`, `tokenVersion`, or session hash dat
 
 Base path: `/api/v1/ingredients`
 
-*(Register `/search` before `/:id`.)*
+*(Register `/search` and `/:id/substitutions` before `/:id`.)*
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
 | GET | `/` | List ingredients (paginated, optional `category`) | No | Public | 200 |
 | GET | `/search` | Search by name or alias (`?q=&category=&page=&limit=`) | No | Public | 200 |
 | GET | `/:id` | Get ingredient details including `unitConversions` and `allergens` | No | Public | 200 |
-| POST | `/` | Create ingredient in catalog | Yes | Admin | 201 |
-| PUT | `/:id` | Update ingredient metadata (propagates `name`/`allergens` changes to affected `recipes`) | Yes | Admin | 200 |
-| DELETE | `/:id` | Delete ingredient (blocked with `409` if referenced by active `recipes` or user `inventories.items[]`) | Yes | Admin | 200 |
+| GET | `/:id/substitutions` | Deterministic pantry-aware ingredient substitutions for the authenticated user | Yes | Owner | 200 |
+| POST | `/` | Create ingredient in catalog *(Planned / Deferred)* | Yes | Admin | 201 |
+| PUT | `/:id` | Update ingredient metadata *(Planned / Deferred)* | Yes | Admin | 200 |
+| DELETE | `/:id` | Delete ingredient *(Planned / Deferred)* | Yes | Admin | 200 |
+
+### `GET /api/v1/ingredients/:id/substitutions` *(Authenticated)*
+
+Requires a valid Bearer access token (`401` if missing/invalid). Evaluates curated substitutions from `substitutions.seed.json` (**29 rules, 54 candidates**) strictly against the authenticated user's allergies, dietary preferences, `excludedIngredients`, and pantry stock (`userId` always derived from `req.user.id`).
+
+**Route parameter:**
+- `:id` — strict 24-character hex MongoDB `ObjectId` (`400 INVALID_RESOURCE_ID` if malformed).
+
+**Query parameters** (strict Zod schema; unknown keys and `userId` rejected with `400 VALIDATION_ERROR`):
+- `context` (optional, default `"general"`) — culinary context enum (`general`, `baking`, `sauteing`, `roasting`, `frying`, `stir-fry`, `boiling`, `simmering`, `soup`, `curry`, `sauce`, `salad`, `dressing`, `marinade`, `beverage`, `dessert`, `breakfast`, `bowl`, `side`, `thickening`, `spread`, `topping`, `garnish`, `whipping`, `scrambling`, `omelet`, `raw`, `breading`).
+- `quantity` & `unit` (optional, **must be provided together**; positive finite number `<= 1,000,000`, trimmed unit `1–30` chars).
+- `expiringSoonDays` (optional integer `1`–`30`, default `7`).
+
+**Example request:**
+`GET /api/v1/ingredients/6765f1a2b3c4d5e6f7a8b901/substitutions?context=sauteing&quantity=2&unit=tbsp&expiringSoonDays=7`
+
+**Example `200 OK` response** *(illustrative example: `pantry` stock values such as `250 ml`, `"fresh"`, and `daysRemaining: 45` are sample values, and only the first ranked substitute `Olive Oil` is shown for brevity — `Vegetable Oil` is also returned when eligible and not excluded)*:
+
+```json
+{
+  "success": true,
+  "message": "Ingredient substitutions retrieved successfully.",
+  "data": {
+    "source": {
+      "name": "Unsalted Butter",
+      "normalizedName": "unsalted butter",
+      "category": "dairy",
+      "quantity": 2,
+      "unit": "tbsp",
+      "hasCuratedRule": true
+    },
+    "recipeContext": {
+      "slug": null,
+      "name": null,
+      "category": null,
+      "primaryContext": "sauteing",
+      "detectedContexts": ["sauteing"],
+      "contextSource": "explicit"
+    },
+    "safetyNotice": "Declared allergen metadata cannot guarantee the absence of cross-contamination. Always verify product labels, food freshness, and safe cooking temperatures.",
+    "substitutes": [
+      {
+        "name": "Olive Oil",
+        "normalizedName": "olive oil",
+        "category": "oil",
+        "contextMatchType": "specific",
+        "baseCompatibilityScore": 88,
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Adjust to taste for savory cooking."
+        },
+        "suggestedQuantity": {
+          "quantity": 1.5,
+          "unit": "tbsp",
+          "isPrecise": false,
+          "dependsOnRecipe": false
+        },
+        "pantry": {
+          "status": "available_sufficient",
+          "hasExpiredOnly": false,
+          "availableQuantity": 250,
+          "availableUnit": "ml",
+          "requiredQuantity": 1.5,
+          "requiredUnit": "tbsp",
+          "availableCanonical": 250,
+          "requiredCanonical": 22.5,
+          "shortfallCanonical": 0,
+          "canonicalUnit": "ml",
+          "expiryStatus": "fresh",
+          "daysRemaining": 45,
+          "isLowStock": false,
+          "reason": "sufficient_quantity"
+        },
+        "compatibility": {
+          "culinaryFunctions": ["fat", "richness", "browning"],
+          "tasteDifference": "Adds mild fruity and savory olive notes instead of butter's sweet dairy richness.",
+          "textureDifference": "Liquid oil texture.",
+          "cookingAdjustment": "Suitable for sautéing."
+        },
+        "safety": {
+          "allergenMetadataVerified": true,
+          "allergens": [],
+          "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"]
+        }
+      }
+    ],
+    "excludedCountByReason": {
+      "allergy": 0,
+      "unverifiedAllergens": 0,
+      "diet": 0,
+      "excludedIngredient": 0,
+      "context": 0
+    }
+  }
+}
+```
+
+**Error responses:** `400 INVALID_RESOURCE_ID` (malformed `:id`), `400 VALIDATION_ERROR` (invalid context, unpaired `quantity`/`unit`, invalid `quantity`/`unit`, out-of-range `expiringSoonDays`, `userId`, or unknown keys), `401 AUTHENTICATION_REQUIRED` / `AUTHENTICATION_FAILED` / `INVALID_ACCESS_TOKEN` / `ACCESS_TOKEN_EXPIRED`, `404 INGREDIENT_NOT_FOUND`, `429 RATE_LIMIT_EXCEEDED`, `500 INTERNAL_SERVER_ERROR`.
+
+*(Read-only; never performs database writes, never exposes `userId`, emails, pantry `_id`, or private pantry `notes`.)*
 
 ## 6. Recipe APIs
 
@@ -277,6 +382,7 @@ In MVP, recipes are curated and preloaded via the idempotent CLI seed script (`n
 | GET | `/recommend` | Deterministic pantry-based recipe recommendations with scoring breakdown | Yes | Owner | 200 |
 | GET | `/:id` | Get full details for a single published recipe | No | Public | 200 |
 | GET | `/:id/availability` | Deterministic ingredient availability check against the authenticated user's pantry | Yes | Owner | 200 |
+| GET | `/:id/substitutions` | Deterministic substitutions for one ingredient in a published recipe | Yes | Owner | 200 |
 
 ### Planned / Deferred Endpoints *(Not Yet Implemented)*
 
@@ -524,6 +630,42 @@ Requires a valid Bearer access token (`401` if missing/invalid). Reuses the exac
 
 **200 OK** response shape includes `data: [{ recipe, recommendation: { score, isCookable, availabilityPercent, scoreBreakdown, expiringIngredientsUsed, summary } }]` and `meta: { page, limit, total, totalPages, expiringSoonDays, preferencesApplied, effectiveAllergens }`. Public fields only (never exposes `userId`, `createdBy`, `isPublished`, `_id`, or `__v`).
 
+### `GET /api/v1/recipes/:id/substitutions` *(Authenticated)*
+
+Requires a valid Bearer access token (`401` if missing/invalid). Evaluates curated substitutions for one ingredient belonging to the specified published recipe, strictly scoped to `req.user.id`.
+
+**Route parameter:**
+- `:id` — strict 24-character hex MongoDB `ObjectId` (`400 INVALID_RESOURCE_ID` if malformed).
+
+**Query parameters** (strict Zod schema `recipeSubstitutionQuerySchema`; unknown keys rejected with `400 VALIDATION_ERROR`):
+- `ingredient` (**required**) — ingredient name/alias (trimmed `1–80` chars) or 24-hex `ObjectId`. Recipe lines with `ingredientId: null` are resolved safely through the `Ingredient` catalog.
+- `context` (optional) — validated culinary context enum; when omitted, context is conservatively inferred from recipe category, ingredient notes, and instructions (falling back to `"general"` when uncertain).
+- `expiringSoonDays` (optional integer `1`–`30`, default `7`).
+
+**Authoritative recipe quantities:** Client-supplied `quantity`, `unit`, and `userId` query parameters are **rejected** with `400 VALIDATION_ERROR`. Suggested substitute quantities are always calculated from the published recipe's own quantity and unit.
+
+**Safety & pantry behavior:**
+- Declared user allergies (normalized across canonical aliases plus custom raw strings) are unconditionally excluded using the union of curated `verifiedAllergens` and live `Ingredient.allergens`.
+- Missing or unverified allergen metadata fails closed (`excludedCountByReason.unverifiedAllergens`).
+- Ordinary `diet` (vegan satisfies vegetarian; eggetarian distinct) and `excludedIngredients` are filtered separately from allergies.
+- Pantry availability statuses: `available_sufficient`, `available_low_stock`, `quantity_unknown`, `unavailable` (expired-only stock is marked `unavailable` with `hasExpiredOnly: true`).
+- Ranked deterministically: fresh sufficient → low-stock / expiring-soon / partial shortfall → quantity unknown → unavailable.
+
+**Response envelope (`200 OK`):** Same `data` structure as `GET /api/v1/ingredients/:id/substitutions`, with `recipeContext` populated (`slug`, `name`, `category`, `primaryContext`, `detectedContexts`, `contextSource`).
+
+**Error responses:**
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `INVALID_RESOURCE_ID` | Malformed recipe `:id`. |
+| `400` | `VALIDATION_ERROR` | Missing/blank `ingredient`, invalid `context`/`expiringSoonDays`, attempted `quantity`/`unit`/`userId` override, or unknown query keys. |
+| `401` | `AUTHENTICATION_REQUIRED` / `AUTHENTICATION_FAILED` | Missing, invalid, or expired Bearer access token (`INVALID_ACCESS_TOKEN` / `ACCESS_TOKEN_EXPIRED` when token verification fails). |
+| `404` | `RECIPE_NOT_FOUND` | Recipe does not exist or has `isPublished: false`. |
+| `404` | `RECIPE_INGREDIENT_NOT_FOUND` | Requested ingredient does not belong to the recipe. |
+| `404` | `INGREDIENT_NOT_FOUND` | Requested ingredient could not be resolved in the catalog. |
+| `409` | `AMBIGUOUS_INGREDIENT` | Ingredient alias or recipe lines matched multiple entries. |
+| `429` | `RATE_LIMIT_EXCEEDED` | General `/api/v1` IP rate limit exceeded. |
+
 ### Error Responses
 
 | Status | Code | When |
@@ -589,9 +731,9 @@ All six endpoints require a valid Bearer access token (`401` if missing/invalid)
 - `GET /api/v1/pantry` supports `page` (`1–1000`, default `1`), `limit` (`1–50`, default `12`), `sort` (`updated`, `expiry`, `name`), plus category/expiry/low-stock filters validated strictly by `pantryValidators.js`.
 - `expiryStatus` is computed in UTC calendar days: `"expired"` (`daysRemaining < 0`), `"expiring_soon"` (`0 <= daysRemaining <= windowDays`), `"fresh"`, or `"no_expiry"`. Items remain usable through `23:59:59.999Z` of their `expiryDate` UTC day.
 
-## 7b. Meal Planning & Shopping List APIs *(Implemented)*
+## 8. Meal Planning & Shopping List APIs *(Implemented)*
 
-Base path: `/api/v1/meal-plans`
+Base path: `/api/v1/meal-plans` *(supersedes the legacy `/api/v1/mealplans` weekly-replacement draft)*
 
 All nine endpoints require a valid Bearer access token (`401` if missing/invalid) and scope every read/write strictly by `req.user.id`. Accessing or modifying another user's plan, meal slot, or shopping list returns `404` without leaking existence. Unknown fields, `userId` injection, and `recipeId` edits on `PATCH` are rejected with `400 VALIDATION_ERROR`.
 
@@ -659,151 +801,136 @@ Calculated dynamically without mutating any `PantryItem`, `Recipe`, or `MealPlan
 
 ### Account Deletion Cleanup
 
-Account deletion (`DELETE /api/v1/auth/me` and recovery sweep) deletes user-owned dependent collections in strict order: **`sessions` → `pantryitems` → `mealplans` → `users`**. Shared `recipes` and `ingredients` are never deleted. Interrupted deletions remain locked in `accountStatus: "deleting"` and retry idempotently via the startup recovery sweep or `npm run cleanup:deleting-accounts`.
+Account deletion (`DELETE /api/v1/auth/me` and recovery sweep) deletes user-owned dependent collections in strict order: **`sessions` → `pantryitems` → `mealplans` → `favorites` → `reviews` → `users`**. Shared `recipes` and `ingredients` are never deleted. Interrupted deletions remain locked in `accountStatus: "deleting"` and retry idempotently via the startup recovery sweep or `npm run cleanup:deleting-accounts`.
 
-## 8. Substitutions & Optional AI Assistant APIs
+## 9. AI Assistant & Substitution Integration APIs *(Implemented)*
 
 Base path: `/api/v1/ai`
 
+All AI endpoints require Bearer authentication (`401` if missing/invalid). `POST /api/v1/ai/chat` is protected by a per-user rate limiter (**20 requests / 15 minutes** per authenticated `req.user.id`).
+
+*(Standalone deterministic substitutions are served at `GET /api/v1/recipes/:id/substitutions` and `GET /api/v1/ingredients/:id/substitutions`; see Sections 5 and 6.)*
+
+### Implemented Endpoints
+
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
-| POST | `/substitute` | Deterministic substitution lookup filtered by diet/allergens; optional AI explanation (`useAi: true`) | No (Auth used if applying saved preferences) | Public / Owner | 200 |
-| POST | `/chat` | Send message to local Ollama (`qwen3:1.7b`); creates a new conversation if `conversationId` is omitted | Yes | Owner | 200 |
-| GET | `/conversations` | List user's saved AI chat threads (paginated) | Yes | Owner | 200 |
-| GET | `/conversations/:id` | Get a conversation and its messages | Yes | Owner | 200 |
-| DELETE | `/conversations/:id` | Delete a conversation and cascade-delete its messages | Yes | Owner | 200 |
-| POST | `/generate-recipe` | Generate a structured recipe draft using Ollama (not auto-saved to curated `recipes`) | Yes | Owner | 200 |
+| GET | `/status` | Check local Ollama availability and configured model status | Yes | Owner | 200 |
+| POST | `/chat` | Non-streaming kitchen-aware cooking chat with deterministic recipe and substitution safeguards | Yes | Owner | 200 |
 
-### `POST /api/v1/ai/substitute` Request & Response
+### Planned / Deferred Endpoints *(Not Yet Implemented)*
 
-Request:
+- `POST /api/v1/ai/substitute`, `GET/DELETE /api/v1/ai/conversations`, and `POST /api/v1/ai/generate-recipe` are deferred beyond the current milestone.
 
-```json
-{
-  "ingredientId": "65f1a2b3c4d5e6f7a8b9c0d1",
-  "diet": ["vegan"],
-  "allergies": ["peanuts"],
-  "context": "baking",
-  "useAi": false
-}
-```
+### `GET /api/v1/ai/status`
 
-Response `data`:
-
-```json
-{
-  "source": "deterministic",
-  "ingredient": "butter",
-  "substitutes": [
-    {
-      "name": "olive oil",
-      "ratio": "3/4 volume",
-      "notes": "Works well for roasting and sautéing.",
-      "allergens": []
-    }
-  ],
-  "aiExplanation": null,
-  "disclaimer": "Always verify allergens and food safety before cooking."
-}
-```
-
-If `useAi: true` and Ollama is unavailable, the endpoint still returns `200` with deterministic results and `aiUnavailable: true`.
+Returns `{ success: true, message, data: { enabled, provider, ollamaAvailable, model, modelInstalled, message } }`. Reflects local LLM availability only — deterministic PantryAI recipe and substitution checks may still respond when Ollama is offline or a model is missing.
 
 ### `POST /api/v1/ai/chat` Request & Response
 
-Request:
+**Request body** (strict Zod schema `aiChatBodySchema`; `userId`, `model`, `systemPrompt`, and unknown keys rejected with `400 INVALID_AI_REQUEST`):
 
 ```json
 {
-  "conversationId": null,
-  "message": "What can I cook using potatoes and onions?"
+  "message": "What can I substitute for butter for sautéing?",
+  "conversationHistory": [
+    { "role": "user", "content": "I am making pasta tonight." },
+    { "role": "assistant", "content": "Happy to help with your pasta!" }
+  ],
+  "context": {
+    "useKitchenContext": true,
+    "includePantry": true,
+    "includePreferences": true,
+    "includeRecipes": true,
+    "includeMealPlan": true,
+    "expiringSoonDays": 7
+  }
 }
 ```
 
-Response `data`:
+- `message`: required trimmed string (`1–1500` chars).
+- `conversationHistory`: optional array of `{ role: "user" | "assistant", content: 1–2000 chars }`, max `12` entries and `8000` total chars (backend compacts further to max `8` messages / `3000` chars when kitchen context or substitution context is attached).
+- `context`: optional strict object; defaults shown above (`expiringSoonDays`: integer `1–30`).
+
+**Example `200 OK` response for the substitution request above** *(deterministic; Ollama is not invoked. General cooking and recipe-grounded chat responses instead return `message: "AI response generated successfully."`, `model: "qwen3:1.7b"`, `provider: "ollama"`, `generationMode: "llm"`, and omit `metadata.substitution`)*:
 
 ```json
 {
-  "conversationId": "65f1a2b3c4d5e6f7a8b9c099",
-  "reply": "...",
-  "model": "qwen3:1.7b",
-  "disclaimer": "AI suggestions may be inaccurate. Verify cooking temperatures and allergens."
-}
-```
-
-### `POST /api/v1/ai/generate-recipe` Request & Response
-
-Request:
-
-```json
-{
-  "ingredientIds": ["65f1a2b3c4d5e6f7a8b9c0d1"],
-  "useInventory": true,
-  "diet": ["vegetarian"],
-  "allergies": ["peanuts"],
-  "cuisines": ["indian"],
-  "difficulty": "easy",
-  "maxCookingTime": 30,
-  "servings": 2
-}
-```
-
-Response `data`:
-
-```json
-{
-  "aiGenerated": true,
-  "savedToCatalog": false,
-  "model": "qwen3:1.7b",
-  "recipe": {
-    "name": "Spiced Potato Onion Fry",
-    "description": "...",
-    "cuisine": "indian",
-    "difficulty": "easy",
-    "cookingTime": 20,
-    "servings": 2,
-    "dietaryTags": ["vegetarian"],
-    "ingredients": [
-      { "name": "Potato", "quantity": 300, "unit": "g" }
-    ],
-    "instructions": ["..."]
-  },
-  "disclaimer": "AI-generated draft. Verify quantities, cooking times, and allergens."
-}
-```
-
-If Ollama is disabled, offline, or times out, `/chat` and `/generate-recipe` return `503 Service Unavailable` with `code: "AI_SERVICE_UNAVAILABLE"`. Invalid/malformed model output that fails Zod schema validation deterministically returns `502 Bad Gateway` with `code: "AI_INVALID_OUTPUT"`.
-
-## 9. Meal Planning APIs
-
-Base path: `/api/v1/mealplans`
-
-| Method | Endpoint | Description | Auth | Role | Success |
-|---|---|---|---|---|---|
-| GET | `/` | List user's meal plans (paginated; optional `?weekStartDate=`) | Yes | Owner | 200 |
-| GET | `/:id` | Get meal plan details | Yes | Owner | 200 |
-| POST | `/` | Create a weekly meal plan (`weekStartDate` normalized to Monday `00:00:00.000Z`; `409` if duplicate week) | Yes | Owner | 201 |
-| PUT | `/:id` | **Full replacement** of `meals[]` array (preserving valid existing `meal._id` values when supplied) | Yes | Owner | 200 |
-| DELETE | `/:id` | Delete a meal plan | Yes | Owner | 200 |
-
-### `POST /api/v1/mealplans` Request Example
-
-```json
-{
-  "weekStartDate": "2026-12-21",
-  "meals": [
-    {
-      "date": "2026-12-21",
-      "mealType": "lunch",
-      "recipeId": "ObjectId",
-      "servings": 2,
-      "status": "planned"
+  "success": true,
+  "message": "Verified deterministic substitution response returned.",
+  "data": {
+    "reply": "Verified PantryAI substitutions for Unsalted Butter:\n\n- Olive Oil\n  Ratio (approximate — results may vary): For every 1 tbsp of Unsalted Butter, use 0.75 tbsp of Olive Oil. Adjust to taste for savory cooking.\n  Pantry availability: present (250 ml), exact sufficiency unknown.\n\n- Vegetable Oil\n  Ratio (approximate — results may vary): For every 1 tbsp of Unsalted Butter, use 0.75 tbsp of Vegetable Oil. Adjust to taste for savory cooking.\n  Pantry availability: not in pantry.\n\nCooking notes:\n- Olive Oil: Taste: Adds mild fruity and savory olive notes instead of butter's sweet dairy richness. Texture: Liquid oil texture. Adjustment: Suitable for sautéing.\n- Vegetable Oil: Taste: Neutral flavor. Adjustment: Suitable for sautéing.\n\nDeclared allergen metadata cannot guarantee the absence of cross-contamination. Always verify product labels, food freshness, and safe cooking temperatures.",
+    "model": null,
+    "provider": "pantryai",
+    "metadata": {
+      "finishReason": "deterministic_fallback",
+      "durationMs": 12,
+      "historyMessagesUsed": 0,
+      "contextUsed": null,
+      "safetyNotice": "Declared allergen metadata cannot guarantee the absence of cross-contamination. Always verify product labels, food freshness, and safe cooking temperatures.",
+      "generationMode": "deterministic_fallback",
+      "substitution": {
+        "substitutionUsed": true,
+        "substitutionSourceRecognized": true,
+        "approvedCandidatesCount": 2,
+        "excludedByAllergyCount": 0,
+        "excludedByDietCount": 0,
+        "excludedByPreferenceCount": 0,
+        "substitutionAvailabilityIncluded": true
+      }
     }
-  ]
+  }
 }
 ```
 
-`PUT /api/v1/mealplans/:id` accepts `{ "meals": [...] }` and replaces the week's meals list cleanly (validating each `recipeId`, `mealType`, `servings > 0`, and `status`).
+### Substitution Integration in `POST /api/v1/ai/chat`
+
+1. **Intent detection & ordering:** Conservative deterministic substitution detection (`substitutionFallback.js`) runs **before** generic recipe recommendation fallback so substitution requests always pass through deterministic safety filtering. General cooking questions (e.g., *"How do I boil potatoes?"*) remain unaffected.
+2. **Catalog resolution:** Resolves the source ingredient strictly against `Ingredient` canonical names and aliases (reusing `buildCatalogIndex`). Unknown, ambiguous, or multi-ingredient requests produce a deterministic clarification without calling Ollama.
+3. **Strict deterministic grounding:** Verified substitution replies are composed deterministically from curated, context-filtered catalog fields (`ratio.notes`, `tasteDifference`, `textureDifference`, `cookingAdjustment`) capped at **3** candidates. Free-form Qwen3 prose is never emitted into substitution responses, preventing unsupported cooking claims, invented ratios, or stock misstatements.
+4. **Deterministic response behavior** (Ollama bypassed; `model: null`, `provider: "pantryai"`, `metadata.generationMode: "deterministic_fallback"`, `metadata.finishReason: "deterministic_fallback"`):
+   - Verified substitution requests with eligible candidates (returns authoritative ratios, pantry availability, and context-filtered curated notes directly).
+   - Multiple ingredients requested, ambiguous alias, or ingredient not recognized in catalog.
+   - No curated substitution rule exists for the recognized ingredient.
+   - Zero eligible candidates remain (allergy, unverified allergen metadata, diet, excluded-ingredient, or context exclusions).
+5. **Context & safety flags:**
+   - Declared allergies are **always** enforced, even when `includePreferences: false` or `useKitchenContext: false`.
+   - `includePantry: false` skips `PantryItem` queries and omits stock quantities/availability from both prompt and response (`substitutionAvailabilityIncluded: false`).
+   - `useKitchenContext: false` omits ordinary kitchen/pantry context while keeping mandatory allergy enforcement active for substitution requests.
+
+### `metadata.substitution` Fields *(Counts Only — Present on Substitution Requests)*
+
+| Field | Type | Meaning |
+|---|---|---|
+| `substitutionUsed` | boolean | `true` when the message entered the deterministic substitution flow. |
+| `substitutionSourceRecognized` | boolean | `true` when the source ingredient resolved uniquely in the catalog. |
+| `approvedCandidatesCount` | integer | Total backend-approved eligible candidates (up to 3 are rendered deterministically in chat replies). |
+| `excludedByAllergyCount` | integer | Candidates excluded by declared user allergies (including normalized aliases). |
+| `excludedByDietCount` | integer | Candidates excluded by saved dietary preferences. |
+| `excludedByPreferenceCount` | integer | Candidates excluded by saved `excludedIngredients`. |
+| `substitutionAvailabilityIncluded` | boolean | Whether user pantry availability was evaluated and included. |
+
+### Safety & Limitations
+
+- **Curated-only verification:** Only rules in `substitutions.seed.json` (**29 rules, 54 candidates**) are treated as verified by PantryAI. Unsupported ingredients return a deterministic notice rather than implying no real-world alternatives exist.
+- **Ratio precision:** Curated ratios distinguish `exact`, `approximate`, `depends_on_recipe`, and `null` (no reliable fixed ratio). Cross-dimension equivalents are explicitly noted and never disguised as standard unit conversions.
+- **Fail-closed allergen metadata:** Empty or missing `Ingredient.allergens` is never treated as proof of safety; candidates lacking explicit `allergenMetadataVerified: true` and valid live allergen arrays fail closed (`unverifiedAllergens`). Unverified `light coconut milk` entries were removed from the approved catalog.
+- **Cross-contamination:** Declared allergen metadata cannot guarantee the absence of undeclared allergens or cross-contamination.
+- **Deterministic substitution explanations:** Verified substitution replies in `POST /api/v1/ai/chat` do not invoke Qwen3; all ratios, pantry availability, and context-filtered qualitative cooking notes come exclusively from curated backend catalog data. Generic cooking chat and recipe-grounded Q&A continue to use Qwen3.
+
+### AI Error Responses
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `INVALID_AI_REQUEST` | Invalid message, history, forbidden fields (`userId`, `model`, `systemPrompt`), or unknown `context` keys. |
+| `401` | `AUTHENTICATION_REQUIRED` | Missing or invalid Bearer access token. |
+| `413` | `AI_CONTEXT_TOO_LARGE` | Serialized kitchen context exceeds `MAX_CONTEXT_CHARS` (`5000`). |
+| `429` | `RATE_LIMIT_EXCEEDED` | Exceeded 20 AI chat requests per 15 minutes for the authenticated user. |
+| `502` | `AI_GENERATION_FAILED` | Unexpected or malformed response from Ollama (no stack/path details leaked). |
+| `503` | `AI_DISABLED` | `AI_ENABLED=false` on the server. |
+| `503` | `OLLAMA_UNAVAILABLE` | Ollama unreachable (non-substitution requests; substitution requests do not invoke Ollama). |
+| `503` | `MODEL_NOT_FOUND` | Configured model missing in Ollama (non-substitution requests; substitution requests do not invoke Ollama). |
+| `504` | `AI_TIMEOUT` | Ollama exceeded `AI_TIMEOUT_MS`. |
 
 ## 10. Favorites APIs *(Implemented)*
 
@@ -913,9 +1040,9 @@ Base path: `/api/v1/reviews`
 | `409` | `REVIEW_ALREADY_EXISTS` | User already reviewed this recipe (including concurrent duplicate attempts). |
 | `429` | `RATE_LIMIT_EXCEEDED` | Per-user review write limit (`30` / `15m`) or general `/api/v1` IP limit exceeded. |
 
-## 12. Cooking History APIs
+## 12. Cooking History APIs *(Planned / Deferred — Not Implemented)*
 
-Base path: `/api/v1/history`
+Planned base path: `/api/v1/history` *(not registered in `backend/src/app.js`)*
 
 | Method | Endpoint | Description | Auth | Role | Success |
 |---|---|---|---|---|---|
@@ -960,4 +1087,4 @@ The frontend must never call FastAPI, ChromaDB, or Ollama directly.
 
 ---
 
-**Document Status:** Revised MVP API proposal. No endpoints are implemented yet.
+**Document Status:** Synchronized with implemented PantryAI backend routes through commit `ab05d86` (Phase 8.4 intelligent ingredient substitutions). Planned/deferred endpoints are explicitly labeled in Sections 3, 5, 6, 9, 12, and 14.
