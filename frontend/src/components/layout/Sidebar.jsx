@@ -12,6 +12,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Sparkles,
   Sprout,
   X,
 } from 'lucide-react'
@@ -19,15 +20,19 @@ import { useAuth } from '../../context/useAuth'
 import { usePantryItems } from '../../hooks/usePantry'
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'recipes', label: 'Explore Recipes', icon: BookOpen },
-  { id: 'ingredients', label: 'Ingredients', icon: Sprout },
-  { id: 'pantry', label: 'My Pantry', icon: Package },
-  { id: 'planner', label: 'Meal Planner', icon: CalendarDays },
-  { id: 'shopping', label: 'Shopping List', icon: ShoppingBag },
-  { id: 'favorites', label: 'Favorites', icon: Heart },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, section: 'workspace' },
+  { id: 'recipes', label: 'Explore Recipes', icon: BookOpen, section: 'workspace' },
+  { id: 'assistant', label: 'AI Assistant', icon: Sparkles, section: 'workspace' },
+  { id: 'ingredients', label: 'Ingredients', icon: Sprout, section: 'workspace' },
+  { id: 'pantry', label: 'My Pantry', icon: Package, section: 'workspace' },
+  { id: 'planner', label: 'Meal Planner', icon: CalendarDays, section: 'workspace' },
+  { id: 'shopping', label: 'Shopping List', icon: ShoppingBag, section: 'workspace' },
+  { id: 'favorites', label: 'Favorites', icon: Heart, section: 'workspace' },
+  { id: 'settings', label: 'Settings', icon: Settings, section: 'preferences' },
 ]
+
+const WORKSPACE_ITEMS = NAV_ITEMS.filter((item) => item.section === 'workspace')
+const PREFERENCE_ITEMS = NAV_ITEMS.filter((item) => item.section === 'preferences')
 
 function SidebarContent({ activePage, onNavigate, onCloseMobile }) {
   const navigate = useNavigate()
@@ -105,7 +110,7 @@ function SidebarContent({ activePage, onNavigate, onCloseMobile }) {
         <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           Workspace
         </p>
-        {NAV_ITEMS.slice(0, 7).map((item) => {
+        {WORKSPACE_ITEMS.map((item) => {
           const Icon = item.icon
           const isActive = activePage === item.id
           return (
@@ -147,7 +152,7 @@ function SidebarContent({ activePage, onNavigate, onCloseMobile }) {
           <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Preferences
           </p>
-          {NAV_ITEMS.slice(7).map((item) => {
+          {PREFERENCE_ITEMS.map((item) => {
             const Icon = item.icon
             const isActive = activePage === item.id
             return (

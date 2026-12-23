@@ -22,6 +22,7 @@ import { MealPlannerPage } from './pages/MealPlannerPage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
 import { FavoritesPage } from './pages/FavoritesPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { AssistantPage } from './pages/AssistantPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
@@ -152,6 +153,8 @@ function AppLayout() {
               onSelectRecipe={handleSelectRecipe}
               onExploreRecipes={() => handleNavigate('recipes')}
             />
+          ) : activePage === 'assistant' ? (
+            <AssistantPage onNavigate={handleNavigate} />
           ) : activePage === 'settings' ? (
             <SettingsPage />
           ) : (

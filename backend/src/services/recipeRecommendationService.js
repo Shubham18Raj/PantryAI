@@ -60,31 +60,146 @@ const normalizeTagList = (values) => {
 
 const roundScore = (value) => Math.round(value * 100) / 100;
 
-const buildRecommendationFilter = (params, preferences = {}) => {
-  const filter = { isPublished: true };
-  const andClauses = [];
-  const usePreferences = params.usePreferences !== false;
+const resolveRecommendationConstraints = (params = {}, preferences = {}) => {
+  const safeParams = params || {};
+  const safePreferences = preferences || {};
+  const usePreferences = safeParams.usePreferences !== false;
 
   // Hard safety rule: declared user allergies are ALWAYS enforced even when usePreferences=false.
   // Note: relies strictly on declared recipe allergen metadata (not undeclared cross-contamination).
   const effectiveAllergens = normalizeTagList([
-    ...(Array.isArray(preferences.allergies) ? preferences.allergies : []),
-    ...(Array.isArray(params.excludeAllergens) ? params.excludeAllergens : []),
+    ...(Array.isArray(safePreferences.allergies) ? safePreferences.allergies : []),
+    ...(Array.isArray(safeParams.excludeAllergens)
+      ? safeParams.excludeAllergens
+      : []),
   ]);
-
-  if (effectiveAllergens.length > 0) {
-    filter.allergens = { $nin: effectiveAllergens };
-  }
 
   // Intersect saved dietary restrictions with any query diet (never weaken saved restrictions).
   const effectiveDiets = normalizeTagList([
-    ...(usePreferences && Array.isArray(preferences.diet)
-      ? preferences.diet
+    ...(usePreferences && Array.isArray(safePreferences.diet)
+      ? safePreferences.diet
       : []),
-    ...(params.diet !== undefined ? [params.diet] : []),
+    ...(safeParams.diet !== undefined ? [safeParams.diet] : []),
   ]);
 
-  for (const diet of effectiveDiets) {
+  // Enforce saved excludedIngredients with exact normalized matching when usePreferences=true.
+  const excludedIngredients = usePreferences
+    ? normalizeTagList(safePreferences.excludedIngredients)
+    : [];
+
+  return {
+    usePreferences,
+    effectiveAllergens,
+    effectiveDiets,
+    excludedIngredients,
+    cuisine:
+      safeParams.cuisine !== undefined
+        ? String(safeParams.cuisine).trim().toLowerCase()
+        : undefined,
+    category:
+      safeParams.category !== undefined
+        ? String(safeParams.category).trim().toLowerCase()
+        : undefined,
+    difficulty:
+      safeParams.difficulty !== undefined
+        ? String(safeParams.difficulty).trim().toLowerCase()
+        : undefined,
+    maxCookingTime: safeParams.maxCookingTime,
+  };
+};
+
+const matchesRecommendationConstraints = (recipe, constraints) => {
+  if (!recipe || typeof recipe !== "object") {
+    return false;
+  }
+
+  // Respect explicit unpublished flag while allowing projected docs where isPublished is omitted.
+  if (recipe.isPublished === false) {
+    return false;
+  }
+
+  if (constraints.effectiveAllergens.length > 0) {
+    const recipeAllergens = new Set(normalizeTagList(recipe.allergens));
+    for (const allergen of constraints.effectiveAllergens) {
+      if (recipeAllergens.has(allergen)) {
+        return false;
+      }
+    }
+  }
+
+  if (constraints.effectiveDiets.length > 0) {
+    const recipeTags = new Set(normalizeTagList(recipe.dietaryTags));
+    for (const diet of constraints.effectiveDiets) {
+      if (diet === "vegetarian") {
+        // Vegan recipes satisfy vegetarian filtering; eggetarian remains distinct.
+        if (!recipeTags.has("vegetarian") && !recipeTags.has("vegan")) {
+          return false;
+        }
+      } else if (!recipeTags.has(diet)) {
+        return false;
+      }
+    }
+  }
+
+  if (constraints.excludedIngredients.length > 0) {
+    const excludedSet = new Set(constraints.excludedIngredients);
+    const ingredients = Array.isArray(recipe.ingredients)
+      ? recipe.ingredients
+      : [];
+    for (const ing of ingredients) {
+      const normalizedName =
+        typeof ing?.name === "string" ? ing.name.trim().toLowerCase() : "";
+      if (normalizedName && excludedSet.has(normalizedName)) {
+        return false;
+      }
+    }
+  }
+
+  if (
+    constraints.cuisine !== undefined &&
+    (typeof recipe.cuisine !== "string" ||
+      recipe.cuisine.trim().toLowerCase() !== constraints.cuisine)
+  ) {
+    return false;
+  }
+
+  if (
+    constraints.category !== undefined &&
+    (typeof recipe.category !== "string" ||
+      recipe.category.trim().toLowerCase() !== constraints.category)
+  ) {
+    return false;
+  }
+
+  if (
+    constraints.difficulty !== undefined &&
+    (typeof recipe.difficulty !== "string" ||
+      recipe.difficulty.trim().toLowerCase() !== constraints.difficulty)
+  ) {
+    return false;
+  }
+
+  if (
+    constraints.maxCookingTime !== undefined &&
+    (typeof recipe.cookingTime !== "number" ||
+      recipe.cookingTime > constraints.maxCookingTime)
+  ) {
+    return false;
+  }
+
+  return true;
+};
+
+const buildRecommendationFilter = (params, preferences = {}) => {
+  const constraints = resolveRecommendationConstraints(params, preferences);
+  const filter = { isPublished: true };
+  const andClauses = [];
+
+  if (constraints.effectiveAllergens.length > 0) {
+    filter.allergens = { $nin: constraints.effectiveAllergens };
+  }
+
+  for (const diet of constraints.effectiveDiets) {
     if (diet === "vegetarian") {
       // Vegan recipes satisfy vegetarian filtering; eggetarian remains distinct.
       andClauses.push({ dietaryTags: { $in: ["vegetarian", "vegan"] } });
@@ -93,37 +208,35 @@ const buildRecommendationFilter = (params, preferences = {}) => {
     }
   }
 
-  // Enforce saved excludedIngredients with exact normalized matching when usePreferences=true.
-  if (usePreferences) {
-    const excludedIngredients = normalizeTagList(
-      preferences.excludedIngredients
-    );
-    if (excludedIngredients.length > 0) {
-      filter["ingredients.name"] = { $nin: excludedIngredients };
-    }
+  if (constraints.excludedIngredients.length > 0) {
+    filter["ingredients.name"] = { $nin: constraints.excludedIngredients };
   }
 
-  if (params.cuisine !== undefined) {
-    filter.cuisine = params.cuisine;
+  if (constraints.cuisine !== undefined) {
+    filter.cuisine = constraints.cuisine;
   }
 
-  if (params.category !== undefined) {
-    filter.category = params.category;
+  if (constraints.category !== undefined) {
+    filter.category = constraints.category;
   }
 
-  if (params.difficulty !== undefined) {
-    filter.difficulty = params.difficulty;
+  if (constraints.difficulty !== undefined) {
+    filter.difficulty = constraints.difficulty;
   }
 
-  if (params.maxCookingTime !== undefined) {
-    filter.cookingTime = { $lte: params.maxCookingTime };
+  if (constraints.maxCookingTime !== undefined) {
+    filter.cookingTime = { $lte: constraints.maxCookingTime };
   }
 
   if (andClauses.length > 0) {
     filter.$and = andClauses;
   }
 
-  return { filter, effectiveAllergens, usePreferences };
+  return {
+    filter,
+    effectiveAllergens: constraints.effectiveAllergens,
+    usePreferences: constraints.usePreferences,
+  };
 };
 
 const formatPublicRecipe = (doc) => ({
@@ -312,6 +425,82 @@ const compareRecommendations = (a, b) => {
   return a.recipe.id.localeCompare(b.recipe.id);
 };
 
+// Pure, DB-independent ranking helper shared by getRecipeRecommendations()
+// and upcoming services (e.g. Phase 8.2 AI kitchen context).
+const rankRecipesWithContext = ({
+  candidateRecipes = [],
+  preferences = {},
+  pantryItems = [],
+  params = {},
+  now = new Date(),
+} = {}) => {
+  const safeParams = params || {};
+  const safePreferences = preferences || {};
+  const page = safeParams.page ?? 1;
+  const limit = safeParams.limit ?? 12;
+  const expiringSoonDays = safeParams.expiringSoonDays ?? 7;
+  const onlyCookable = Boolean(safeParams.onlyCookable);
+  const constraints = resolveRecommendationConstraints(
+    safeParams,
+    safePreferences
+  );
+
+  const pantryIndex = buildPantryIndex(
+    Array.isArray(pantryItems) ? pantryItems : [],
+    now
+  );
+  const preferredCuisines = constraints.usePreferences
+    ? new Set(normalizeTagList(safePreferences.cuisines))
+    : new Set();
+
+  const ranked = [];
+  for (const recipe of Array.isArray(candidateRecipes)
+    ? candidateRecipes
+    : []) {
+    if (!matchesRecommendationConstraints(recipe, constraints)) {
+      continue;
+    }
+
+    const availability = evaluateRecipeAgainstPantryIndex(recipe, pantryIndex);
+    const scored = scoreRecommendation({
+      recipe,
+      availability,
+      preferredCuisines,
+      expiringSoonDays,
+      now,
+    });
+
+    if (!scored) {
+      continue;
+    }
+
+    if (onlyCookable && !scored.recommendation.isCookable) {
+      continue;
+    }
+
+    ranked.push(scored);
+  }
+
+  ranked.sort(compareRecommendations);
+
+  const total = ranked.length;
+  const skip = (page - 1) * limit;
+  const pageItems = ranked.slice(skip, skip + limit);
+
+  return {
+    data: pageItems,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      expiringSoonDays,
+      preferencesApplied: constraints.usePreferences,
+      effectiveAllergens: constraints.effectiveAllergens,
+    },
+  };
+};
+
 async function getRecipeRecommendations({
   userId,
   params,
@@ -330,8 +519,7 @@ async function getRecipeRecommendations({
   ]);
 
   const preferences = user?.preferences || {};
-  const { filter, effectiveAllergens, usePreferences } =
-    buildRecommendationFilter(params, preferences);
+  const { filter } = buildRecommendationFilter(params, preferences);
 
   // MVP in-memory scoring: loads all published candidates matching hard DB filters.
   // For large catalogs (thousands+), introduce a bounded candidate pre-filter.
@@ -340,51 +528,13 @@ async function getRecipeRecommendations({
     RECOMMENDATION_RECIPE_PROJECTION
   ).lean();
 
-  const pantryIndex = buildPantryIndex(pantryItems, now);
-  const preferredCuisines = usePreferences
-    ? new Set(normalizeTagList(preferences.cuisines))
-    : new Set();
-
-  const ranked = [];
-  for (const recipe of candidateRecipes) {
-    const availability = evaluateRecipeAgainstPantryIndex(recipe, pantryIndex);
-    const scored = scoreRecommendation({
-      recipe,
-      availability,
-      preferredCuisines,
-      expiringSoonDays: params.expiringSoonDays,
-      now,
-    });
-
-    if (!scored) {
-      continue;
-    }
-
-    if (params.onlyCookable && !scored.recommendation.isCookable) {
-      continue;
-    }
-
-    ranked.push(scored);
-  }
-
-  ranked.sort(compareRecommendations);
-
-  const total = ranked.length;
-  const skip = (params.page - 1) * params.limit;
-  const pageItems = ranked.slice(skip, skip + params.limit);
-
-  return {
-    data: pageItems,
-    meta: {
-      page: params.page,
-      limit: params.limit,
-      total,
-      totalPages: total === 0 ? 0 : Math.ceil(total / params.limit),
-      expiringSoonDays: params.expiringSoonDays,
-      preferencesApplied: usePreferences,
-      effectiveAllergens,
-    },
-  };
+  return rankRecipesWithContext({
+    candidateRecipes,
+    preferences,
+    pantryItems,
+    params,
+    now,
+  });
 }
 
 module.exports = {
@@ -392,5 +542,6 @@ module.exports = {
   buildRecommendationFilter,
   scoreRecommendation,
   compareRecommendations,
+  rankRecipesWithContext,
   getRecipeRecommendations,
 };

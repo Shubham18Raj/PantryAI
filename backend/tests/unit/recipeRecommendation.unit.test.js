@@ -9,6 +9,7 @@ const {
   buildRecommendationFilter,
   scoreRecommendation,
   compareRecommendations,
+  rankRecipesWithContext,
 } = require("../../src/services/recipeRecommendationService");
 
 describe("Recipe recommendation unit tests", () => {
@@ -270,5 +271,147 @@ describe("Recipe recommendation unit tests", () => {
       items.map((x) => x.recipe.id),
       ["g", "d", "a", "b", "c", "f", "e"]
     );
+  });
+
+  it("rankRecipesWithContext enforces unconditional allergy exclusion, diet/excluded filtering, availability scoring, and pagination without DB access", () => {
+    const potatoId = "6765f1a2b3c4d5e6f7a8b901";
+    const peanutId = "6765f1a2b3c4d5e6f7a8b902";
+    const pantryItems = [
+      {
+        _id: "6765f1a2b3c4d5e6f7a8b9a1",
+        ingredientId: {
+          _id: potatoId,
+          name: "Potato",
+          normalizedName: "potato",
+          category: "vegetable",
+          aliases: ["aloo"],
+          unitType: "mass",
+          canonicalUnit: "g",
+          defaultUnit: "g",
+          unitConversions: { kg: 1000 },
+          allergens: [],
+        },
+        quantity: 500,
+        unit: "g",
+        expiryDate: new Date("2026-12-22T00:00:00.000Z"), // expiring_soon (2 days)
+      },
+    ];
+
+    const candidateRecipes = [
+      baseRecipe({
+        _id: "6765f1a2b3c4d5e6f7a8b911",
+        slug: "peanut-potato",
+        name: "Peanut Potato",
+        allergens: ["peanuts"],
+        ingredients: [
+          { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+          { ingredientId: peanutId, name: "peanuts", quantity: 50, unit: "g", required: true },
+        ],
+      }),
+      baseRecipe({
+        _id: "6765f1a2b3c4d5e6f7a8b912",
+        slug: "cilantro-potato",
+        name: "Cilantro Potato",
+        ingredients: [
+          { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+          { ingredientId: null, name: "cilantro", quantity: 10, unit: "g", required: false },
+        ],
+      }),
+      baseRecipe({
+        _id: "6765f1a2b3c4d5e6f7a8b913",
+        slug: "jeera-aloo",
+        name: "Jeera Aloo",
+        cuisine: "indian",
+        dietaryTags: ["vegan"],
+        ingredients: [
+          { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+        ],
+      }),
+      baseRecipe({
+        _id: "6765f1a2b3c4d5e6f7a8b914",
+        slug: "egg-potato",
+        name: "Egg Potato",
+        cuisine: "continental",
+        dietaryTags: ["eggetarian"],
+        ingredients: [
+          { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+        ],
+      }),
+      baseRecipe({
+        _id: "6765f1a2b3c4d5e6f7a8b915",
+        slug: "draft-potato",
+        name: "Draft Potato",
+        isPublished: false,
+        ingredients: [
+          { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+        ],
+      }),
+    ];
+
+    const preferences = {
+      diet: ["vegetarian"],
+      allergies: ["peanuts"],
+      excludedIngredients: ["cilantro"],
+      cuisines: ["indian"],
+    };
+
+    // With usePreferences=true: excludes peanuts, cilantro, eggetarian, and unpublished draft
+    const withPrefs = rankRecipesWithContext({
+      candidateRecipes,
+      preferences,
+      pantryItems,
+      params: { page: 1, limit: 10, expiringSoonDays: 7, usePreferences: true },
+      now,
+    });
+    assert.deepEqual(
+      withPrefs.data.map((entry) => entry.recipe.slug),
+      ["jeera-aloo"]
+    );
+    assert.equal(withPrefs.data[0].recommendation.isCookable, true);
+    assert.equal(withPrefs.data[0].recommendation.scoreBreakdown.expiryBonus, 10);
+    assert.equal(withPrefs.data[0].recommendation.scoreBreakdown.cuisinePreferenceBonus, 5);
+    assert.deepEqual(withPrefs.meta, {
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+      expiringSoonDays: 7,
+      preferencesApplied: true,
+      effectiveAllergens: ["peanuts"],
+    });
+
+    // With usePreferences=false: allergies STILL unconditionally excluded, while excludedIngredients and diet are relaxed
+    const withoutPrefs = rankRecipesWithContext({
+      candidateRecipes,
+      preferences,
+      pantryItems,
+      params: { page: 1, limit: 2, expiringSoonDays: 7, usePreferences: false },
+      now,
+    });
+    const returnedSlugs = withoutPrefs.data.map((entry) => entry.recipe.slug);
+    assert.equal(returnedSlugs.includes("peanut-potato"), false);
+    assert.equal(returnedSlugs.includes("draft-potato"), false);
+    assert.equal(withoutPrefs.meta.total, 3);
+    assert.equal(withoutPrefs.meta.totalPages, 2);
+    assert.equal(withoutPrefs.meta.preferencesApplied, false);
+    assert.deepEqual(withoutPrefs.meta.effectiveAllergens, ["peanuts"]);
+    assert.equal(withoutPrefs.data.length, 2);
+
+    // onlyCookable + maxCookingTime filtering
+    const cookableFast = rankRecipesWithContext({
+      candidateRecipes,
+      preferences,
+      pantryItems,
+      params: {
+        page: 1,
+        limit: 10,
+        maxCookingTime: 10,
+        onlyCookable: true,
+        usePreferences: true,
+      },
+      now,
+    });
+    assert.equal(cookableFast.meta.total, 0);
+    assert.equal(cookableFast.meta.totalPages, 0);
   });
 });

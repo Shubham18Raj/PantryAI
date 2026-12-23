@@ -22,6 +22,11 @@ const SAFE_AI_ERROR_RESPONSES = Object.freeze({
     statusCode: 502,
     message: "The AI service failed to generate a response.",
   }),
+  AI_CONTEXT_TOO_LARGE: Object.freeze({
+    statusCode: 413,
+    message:
+      "Your kitchen context exceeds the AI prompt size limit. Try disabling some context sections.",
+  }),
 });
 
 async function getStatus(req, res, next) {
@@ -53,13 +58,19 @@ async function chat(req, res, next) {
     }
 
     const result = await sendChatMessage({
+      // Ownership ALWAYS comes from authenticated req.user.id, never req.body.
+      userId: req.user.id,
       message: parsed.data.message,
       conversationHistory: parsed.data.conversationHistory,
+      context: parsed.data.context,
     });
 
     return res.status(200).json({
       success: true,
-      message: "AI response generated successfully.",
+      message:
+        result?.metadata?.generationMode === "deterministic_fallback"
+          ? "No validated matching recipes found; deterministic pantry summary returned."
+          : "AI response generated successfully.",
       data: result,
     });
   } catch (error) {
@@ -69,7 +80,7 @@ async function chat(req, res, next) {
         : null;
 
     if (safeError) {
-      // Log only non-sensitive operational metadata (never chat contents, credentials, or tokens)
+      // Log only non-sensitive operational metadata (never chat contents, context, credentials, or tokens)
       console.error(
         `[AI] ${req.method} ${req.originalUrl} failed (${error.code}, status=${safeError.statusCode})`
       );

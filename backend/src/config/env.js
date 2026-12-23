@@ -135,6 +135,9 @@ const envSchema = z.object({
   OLLAMA_ENABLED: booleanStringSchema.default(false),
   OLLAMA_BASE_URL: httpUrlSchema.default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: nonEmptyStringSchema.default("qwen3:1.7b"),
+  OLLAMA_NUM_CTX: parseStrictInteger(1024, 8192, "OLLAMA_NUM_CTX").default(
+    4096
+  ),
   OLLAMA_HEALTH_TIMEOUT_MS: parseStrictInteger(
     1,
     undefined,
@@ -185,6 +188,7 @@ const config = Object.freeze({
   ollamaEnabled: parsed.data.OLLAMA_ENABLED,
   ollamaBaseUrl: parsed.data.OLLAMA_BASE_URL,
   ollamaModel: parsed.data.OLLAMA_MODEL,
+  ollamaNumCtx: parsed.data.OLLAMA_NUM_CTX,
   ollamaHealthTimeoutMs: parsed.data.OLLAMA_HEALTH_TIMEOUT_MS,
   aiEnabled: parsed.data.AI_ENABLED,
   aiTimeoutMs: parsed.data.AI_TIMEOUT_MS,

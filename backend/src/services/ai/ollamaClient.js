@@ -122,9 +122,20 @@ async function chat({
   model,
   messages,
   timeoutMs,
+  numCtx,
   fetchImpl = globalThis.fetch,
 }) {
   const startedAt = Date.now();
+  const requestBody = {
+    model,
+    messages,
+    stream: false,
+    think: false,
+  };
+
+  if (Number.isInteger(numCtx) && numCtx > 0) {
+    requestBody.options = { num_ctx: numCtx };
+  }
 
   const response = await fetchWithTimeout(
     `${baseUrl}/api/chat`,
@@ -134,12 +145,7 @@ async function chat({
         "content-type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify({
-        model,
-        messages,
-        stream: false,
-        think: false,
-      }),
+      body: JSON.stringify(requestBody),
     },
     timeoutMs,
     fetchImpl
