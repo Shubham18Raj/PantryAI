@@ -663,6 +663,8 @@ async function generateShoppingListForMealPlan({
 }
 
 module.exports = {
+  normalizeLookupName,
+  buildCatalogIndex,
   calculateShoppingList,
   generateShoppingListForMealPlan,
 };

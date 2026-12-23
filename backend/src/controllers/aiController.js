@@ -42,6 +42,24 @@ async function getStatus(req, res, next) {
   }
 }
 
+function getSuccessResponseMessage(metadata) {
+  if (metadata?.generationMode !== "deterministic_fallback") {
+    return "AI response generated successfully.";
+  }
+
+  if (metadata?.substitution?.substitutionUsed === true) {
+    if (metadata.substitution.substitutionSourceRecognized === false) {
+      return "Ingredient could not be uniquely resolved; deterministic clarification returned.";
+    }
+    if ((metadata.substitution.approvedCandidatesCount ?? 0) > 0) {
+      return "Verified deterministic substitution response returned.";
+    }
+    return "No eligible verified substitutions found; deterministic response returned.";
+  }
+
+  return "No validated matching recipes found; deterministic pantry summary returned.";
+}
+
 async function chat(req, res, next) {
   try {
     const parsed = aiChatBodySchema.safeParse(req.body);
@@ -67,10 +85,7 @@ async function chat(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message:
-        result?.metadata?.generationMode === "deterministic_fallback"
-          ? "No validated matching recipes found; deterministic pantry summary returned."
-          : "AI response generated successfully.",
+      message: getSuccessResponseMessage(result?.metadata),
       data: result,
     });
   } catch (error) {

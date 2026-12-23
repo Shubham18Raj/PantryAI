@@ -11,6 +11,14 @@ const {
 const {
   getRecipeRecommendations,
 } = require("../services/recipeRecommendationService");
+const {
+  recipeSubstitutionQuerySchema,
+} = require("../validators/substitutionValidators");
+const {
+  getIngredientSubstitutions,
+} = require("../services/ingredientSubstitutionService");
+
+const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 
 const RECIPE_LIST_PROJECTION = Object.freeze({
   _id: 1,
@@ -324,10 +332,51 @@ async function recommendRecipes(req, res, next) {
   }
 }
 
+async function getRecipeSubstitutions(req, res, next) {
+  try {
+    const parsedParams = recipeIdParamSchema.safeParse(req.params);
+    if (!parsedParams.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid resource identifier.",
+        code: "INVALID_RESOURCE_ID",
+      });
+    }
+
+    const parsedQuery = recipeSubstitutionQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) {
+      return next(parsedQuery.error);
+    }
+
+    const { ingredient, context, expiringSoonDays } = parsedQuery.data;
+    const isIngredientId = OBJECT_ID_REGEX.test(ingredient);
+
+    // Authoritative recipe quantity/unit always come from the published recipe;
+    // client-supplied quantity/unit overrides are rejected by recipeSubstitutionQuerySchema.
+    const result = await getIngredientSubstitutions({
+      userId: req.user.id,
+      recipeId: parsedParams.data.id,
+      ingredientId: isIngredientId ? ingredient : undefined,
+      ingredientName: isIngredientId ? undefined : ingredient,
+      context,
+      expiringSoonDays,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Recipe ingredient substitutions retrieved successfully.",
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   listRecipes,
   searchRecipes,
   recommendRecipes,
   getRecipeById,
   getRecipeAvailability,
+  getRecipeSubstitutions,
 };

@@ -5,6 +5,12 @@ const {
   ingredientIdParamSchema,
 } = require("../validators/ingredientValidators");
 const { getSupportedUnits } = require("../utils/unitConversion");
+const {
+  ingredientSubstitutionQuerySchema,
+} = require("../validators/substitutionValidators");
+const {
+  getIngredientSubstitutions: fetchIngredientSubstitutions,
+} = require("../services/ingredientSubstitutionService");
 
 const INGREDIENT_LIST_PROJECTION = Object.freeze({
   _id: 1,
@@ -209,8 +215,44 @@ async function getIngredientById(req, res, next) {
   }
 }
 
+async function getIngredientSubstitutions(req, res, next) {
+  try {
+    const parsedParams = ingredientIdParamSchema.safeParse(req.params);
+    if (!parsedParams.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid resource identifier.",
+        code: "INVALID_RESOURCE_ID",
+      });
+    }
+
+    const parsedQuery = ingredientSubstitutionQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) {
+      return next(parsedQuery.error);
+    }
+
+    const result = await fetchIngredientSubstitutions({
+      userId: req.user.id,
+      ingredientId: parsedParams.data.id,
+      context: parsedQuery.data.context,
+      quantity: parsedQuery.data.quantity,
+      unit: parsedQuery.data.unit,
+      expiringSoonDays: parsedQuery.data.expiringSoonDays,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Ingredient substitutions retrieved successfully.",
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   listIngredients,
   searchIngredients,
   getIngredientById,
+  getIngredientSubstitutions,
 };

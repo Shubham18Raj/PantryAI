@@ -1,0 +1,1200 @@
+[
+  {
+    "sourceNormalizedName": "unsalted butter",
+    "culinaryFunctions": ["fat", "richness", "browning"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "olive oil",
+        "contexts": ["sauteing", "roasting", "frying", "sauce", "general"],
+        "excludedContexts": ["whipping", "baking"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Adjust to taste for savory cooking."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Adds mild fruity and savory olive notes instead of butter's sweet dairy richness.",
+        "textureDifference": "Liquid oil texture.",
+        "cookingAdjustment": "Suitable for sautéing.",
+        "baseCompatibilityScore": 88
+      },
+      {
+        "targetNormalizedName": "vegetable oil",
+        "contexts": ["sauteing", "roasting", "frying", "baking", "general"],
+        "excludedContexts": ["whipping", "spread"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Adjust to taste for savory cooking."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral flavor.",
+        "textureDifference": "Produces softer, moister baked crumbs rather than flaky or crisp edges.",
+        "cookingAdjustment": "Suitable for sautéing; in simple baked goods avoid recipes requiring creamed solid butter.",
+        "baseCompatibilityScore": 80
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "heavy cream",
+    "culinaryFunctions": ["creamy-base", "richness", "fat"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "greek yogurt",
+        "contexts": ["soup", "curry", "sauce", "dressing", "topping"],
+        "excludedContexts": ["whipping", "boiling"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "depends_on_recipe",
+          "notes": "Thin slightly with water or broth when stirring into warm sauces; do not boil."
+        },
+        "verifiedAllergens": ["dairy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "nut-free"],
+        "tasteDifference": "Tangier and less sweet than heavy cream.",
+        "textureDifference": "Thick and creamy when stirred in off heat, but can curdle if boiled.",
+        "cookingAdjustment": "Remove pan from heat and temper with a spoonful of warm liquid before folding in.",
+        "baseCompatibilityScore": 76
+      },
+      {
+        "targetNormalizedName": "whole milk",
+        "contexts": ["soup", "sauce", "simmering", "baking", "beverage"],
+        "excludedContexts": ["whipping"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "approximate",
+          "notes": "Much lower fat than heavy cream; sauces will be noticeably thinner without a separate thickener."
+        },
+        "verifiedAllergens": ["dairy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "nut-free"],
+        "tasteDifference": "Milder and lighter with less dairy richness.",
+        "textureDifference": "Thinner and less velvety than heavy cream.",
+        "cookingAdjustment": "Simmer gently to reduce slightly; avoid rapid boiling to prevent scorching.",
+        "baseCompatibilityScore": 68
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "whole milk",
+    "culinaryFunctions": ["liquid", "creamy-base", "moisture"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "unsweetened soy milk",
+        "contexts": ["general", "baking", "breakfast", "beverage", "sauce", "soup"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap in most cooking, oatmeal, beverages, and everyday baking."
+        },
+        "verifiedAllergens": ["soy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Very mild beany note compared to dairy milk.",
+        "textureDifference": "Similar body and protein content to whole milk.",
+        "cookingAdjustment": "Heat gently in acidic sauces to prevent slight separation.",
+        "baseCompatibilityScore": 92
+      },
+      {
+        "targetNormalizedName": "water",
+        "contexts": ["baking", "soup", "breakfast", "simmering"],
+        "excludedContexts": ["beverage", "dessert"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "depends_on_recipe",
+          "notes": "Preserves hydration only; lacks fat, protein, and dairy flavor."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral; dish will taste noticeably less rich.",
+        "textureDifference": "Lighter texture and less browning in baked goods.",
+        "cookingAdjustment": "Use mainly when milk only provides liquid hydration.",
+        "baseCompatibilityScore": 58
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "greek yogurt",
+    "culinaryFunctions": ["creamy-base", "tang", "topping"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "heavy cream",
+        "contexts": ["sauce", "curry", "soup", "dessert"],
+        "excludedContexts": ["dressing", "marinade"],
+        "ratio": null,
+        "verifiedAllergens": ["dairy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "nut-free"],
+        "tasteDifference": "Richer and sweeter without Greek yogurt's signature tang.",
+        "textureDifference": "Thinner and higher in fat unless whipped or reduced.",
+        "cookingAdjustment": "Adjust brightness with a small splash of lemon juice if recipe relies on tang; ratio depends on recipe.",
+        "baseCompatibilityScore": 65
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "feta cheese",
+    "culinaryFunctions": ["saltiness", "tang", "topping"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "kalamata olives",
+        "contexts": ["salad", "bowl", "topping", "garnish"],
+        "excludedContexts": ["baking", "soup"],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Briny and fruity rather than tangy and creamy.",
+        "textureDifference": "Firm and meaty instead of crumbly.",
+        "cookingAdjustment": "Add chopped to taste for brine and savoriness; no fixed volume ratio applies.",
+        "baseCompatibilityScore": 62
+      },
+      {
+        "targetNormalizedName": "extra-firm tofu",
+        "contexts": ["salad", "bowl", "topping"],
+        "excludedContexts": ["baking"],
+        "ratio": null,
+        "verifiedAllergens": ["soy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral on its own; requires salt and lemon juice or vinegar to mimic feta's tang.",
+        "textureDifference": "Crumbles well when pressed, though softer than aged feta.",
+        "cookingAdjustment": "Press dry, crumble, and season with salt and acid before adding; adjust amount to taste.",
+        "baseCompatibilityScore": 66
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "egg",
+    "culinaryFunctions": ["binder", "moisture"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "chia seeds",
+        "contexts": ["baking", "breakfast"],
+        "excludedContexts": ["scrambling", "omelet", "frying", "boiling"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "piece",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Cross-dimension baking binder swap: mix 1 tbsp chia seeds with 3 tbsp water and rest 5-10 minutes until gelled."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Very mild nutty note that blends easily into spiced or oat batters.",
+        "textureDifference": "Adds binding and slight chewiness; does not provide egg-style leavening lift.",
+        "cookingAdjustment": "Best for dense batters like muffins, pancakes, or quick breads using eggs primarily as a binder.",
+        "baseCompatibilityScore": 80
+      },
+      {
+        "targetNormalizedName": "banana",
+        "contexts": ["baking", "breakfast", "dessert"],
+        "excludedContexts": ["scrambling", "omelet", "frying", "boiling", "soup", "sauce"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "piece",
+          "targetAmount": 0.5,
+          "targetUnit": "piece",
+          "confidence": "depends_on_recipe",
+          "notes": "For sweet batters only; banana size varies significantly."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Adds noticeable banana flavor and natural sweetness.",
+        "textureDifference": "Creates denser, moister baked goods with less rise.",
+        "cookingAdjustment": "Check doneness with a toothpick as banana-based batters can brown slightly faster.",
+        "baseCompatibilityScore": 70
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "olive oil",
+    "culinaryFunctions": ["fat", "cooking-medium"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "vegetable oil",
+        "contexts": ["sauteing", "roasting", "frying", "stir-fry", "baking", "marinade", "general"],
+        "excludedContexts": ["dressing"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume replacement for cooking, roasting, and frying."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral taste without olive oil's fruity or peppery finish.",
+        "textureDifference": "Virtually identical coating and cooking behavior.",
+        "cookingAdjustment": "Handles slightly higher heat well; avoid as primary flavor oil in raw salads.",
+        "baseCompatibilityScore": 90
+      },
+      {
+        "targetNormalizedName": "unsalted butter",
+        "contexts": ["sauteing", "roasting", "sauce", "general"],
+        "excludedContexts": ["dressing", "stir-fry", "frying"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1.25,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Adjust to taste when dairy richness is desired."
+        },
+        "verifiedAllergens": ["dairy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "nut-free"],
+        "tasteDifference": "Richer, creamier dairy flavor than olive oil.",
+        "textureDifference": "Solid when cooled; milk solids brown readily.",
+        "cookingAdjustment": "Keep heat moderate because butter burns faster than most cooking oils.",
+        "baseCompatibilityScore": 78
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "vegetable oil",
+    "culinaryFunctions": ["fat", "cooking-medium"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "olive oil",
+        "contexts": ["sauteing", "roasting", "marinade", "baking", "general"],
+        "excludedContexts": ["frying"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap for everyday sautéing, roasting, and light baking."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Introduces mild fruity, herbaceous olive oil flavor.",
+        "textureDifference": "Equivalent liquid fat texture.",
+        "cookingAdjustment": "Use mild olive oil at medium heat; avoid very high-heat deep frying with extra-virgin olive oil.",
+        "baseCompatibilityScore": 88
+      },
+      {
+        "targetNormalizedName": "unsalted butter",
+        "contexts": ["sauteing", "roasting", "sauce", "general"],
+        "excludedContexts": ["frying", "stir-fry", "dressing"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1.25,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Melted or softened butter adds water; adjust slightly upward to match oil fat content."
+        },
+        "verifiedAllergens": ["dairy"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "nut-free"],
+        "tasteDifference": "Noticeably richer, buttery flavor.",
+        "textureDifference": "Solidifies when chilled unlike liquid neutral oil.",
+        "cookingAdjustment": "Cook at medium heat to prevent milk solids from scorching.",
+        "baseCompatibilityScore": 76
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "toasted sesame oil",
+    "culinaryFunctions": ["fat", "aromatic", "finishing-oil"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "olive oil",
+        "contexts": ["stir-fry", "sauteing", "dressing", "marinade", "bowl"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 1,
+          "targetUnit": "tsp",
+          "confidence": "depends_on_recipe",
+          "notes": "Matches oil volume only; lacks toasted sesame aroma."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Mild olive flavor instead of deep nutty toasted sesame flavor.",
+        "textureDifference": "Comparable oil viscosity and coating.",
+        "cookingAdjustment": "Use for light cooking or dressing; toasted sesame's signature aroma will be absent.",
+        "baseCompatibilityScore": 64
+      },
+      {
+        "targetNormalizedName": "vegetable oil",
+        "contexts": ["stir-fry", "sauteing", "marinade"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 1,
+          "targetUnit": "tsp",
+          "confidence": "depends_on_recipe",
+          "notes": "Neutral fat replacement only; does not reproduce toasted sesame flavor."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral flavor with no nutty roasted finish.",
+        "textureDifference": "Similar liquid oil feel.",
+        "cookingAdjustment": "Works for cooking medium; add complementary aromatics if permitted.",
+        "baseCompatibilityScore": 62
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "lemon juice",
+    "culinaryFunctions": ["acid", "brightness"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "lime juice",
+        "contexts": ["general", "salad", "dressing", "marinade", "soup", "curry", "beverage", "sauce", "bowl"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap for brightness and acidity."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Slightly sharper, more floral citrus tang than lemon.",
+        "textureDifference": "Identical liquid acidity.",
+        "cookingAdjustment": "Taste at the end of cooking and add incrementally if dish is delicate.",
+        "baseCompatibilityScore": 94
+      },
+      {
+        "targetNormalizedName": "red wine vinegar",
+        "contexts": ["dressing", "salad", "marinade", "sauce", "soup"],
+        "excludedContexts": ["beverage", "dessert"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.5,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Vinegar has sharper acidity than fresh citrus; adjust to taste."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "More pungent, fermented tang without fresh citrus aroma.",
+        "textureDifference": "Similar liquid consistency.",
+        "cookingAdjustment": "Add gradually, taste, and adjust to balance acidity.",
+        "baseCompatibilityScore": 74
+      },
+      {
+        "targetNormalizedName": "sumac",
+        "contexts": ["salad", "bowl", "marinade", "topping", "garnish"],
+        "excludedContexts": ["beverage", "baking", "dessert"],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Tart, lightly fruity spice acidity without added liquid.",
+        "textureDifference": "Dry ground spice rather than juice.",
+        "cookingAdjustment": "Sprinkle to taste near the end of cooking or when plating; no fixed juice-to-spice ratio.",
+        "baseCompatibilityScore": 68
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "lime juice",
+    "culinaryFunctions": ["acid", "brightness"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "lemon juice",
+        "contexts": ["general", "salad", "dressing", "marinade", "soup", "curry", "beverage", "sauce", "bowl"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap for citrus acidity."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Slightly softer and less floral than lime juice.",
+        "textureDifference": "Identical liquid consistency.",
+        "cookingAdjustment": "No cooking change required; taste before serving.",
+        "baseCompatibilityScore": 94
+      },
+      {
+        "targetNormalizedName": "red wine vinegar",
+        "contexts": ["dressing", "salad", "marinade", "sauce", "soup"],
+        "excludedContexts": ["beverage", "dessert"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.5,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Vinegar is sharper than lime juice; adjust to taste."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Tangier fermented vinegar profile without lime zestiness.",
+        "textureDifference": "Comparable liquid viscosity.",
+        "cookingAdjustment": "Taste and balance with a pinch of sweetness only if needed.",
+        "baseCompatibilityScore": 70
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "red wine vinegar",
+    "culinaryFunctions": ["acid", "tang"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "lemon juice",
+        "contexts": ["dressing", "salad", "marinade", "sauce", "soup", "general"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Start 1:1; add slightly more citrus if a sharper vinegar punch is needed."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Brighter, fresher citrus flavor without wine vinegar's tangy depth.",
+        "textureDifference": "Identical liquid consistency.",
+        "cookingAdjustment": "Add toward the end of cooking to keep fresh citrus notes bright.",
+        "baseCompatibilityScore": 84
+      },
+      {
+        "targetNormalizedName": "lime juice",
+        "contexts": ["dressing", "salad", "marinade", "sauce", "bowl"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Provides brisk acidity; taste and adjust gradually."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Zestier citrus flavor compared to red wine vinegar.",
+        "textureDifference": "Identical liquid feel.",
+        "cookingAdjustment": "Finish off heat when possible for cleanest flavor.",
+        "baseCompatibilityScore": 76
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "vegetable broth",
+    "culinaryFunctions": ["liquid", "savory-base"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "water",
+        "contexts": ["soup", "curry", "simmering", "boiling", "sauce", "general"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "exact",
+          "notes": "Exact 1:1 liquid swap; season gently since broth contains aromatics and salt."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Less savory depth than seasoned vegetable broth.",
+        "textureDifference": "Identical liquid consistency.",
+        "cookingAdjustment": "Taste and adjust salt, herbs, or aromatics while simmering.",
+        "baseCompatibilityScore": 86
+      },
+      {
+        "targetNormalizedName": "chicken broth",
+        "contexts": ["soup", "curry", "simmering", "boiling", "sauce", "general"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "exact",
+          "notes": "Exact 1:1 liquid swap for non-vegetarian dishes only."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Richer poultry savoriness compared to vegetable broth.",
+        "textureDifference": "Comparable liquid body.",
+        "cookingAdjustment": "Check sodium content and taste before adding extra salt.",
+        "baseCompatibilityScore": 88
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "chicken broth",
+    "culinaryFunctions": ["liquid", "savory-base"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "vegetable broth",
+        "contexts": ["soup", "curry", "simmering", "boiling", "sauce", "general"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "exact",
+          "notes": "Direct 1:1 liquid replacement in soups, grains, and sauces."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Lighter, herbaceous savory flavor instead of poultry notes.",
+        "textureDifference": "Slightly lighter body than rich bone/chicken stock.",
+        "cookingAdjustment": "Taste and adjust seasoning near the end of simmering.",
+        "baseCompatibilityScore": 92
+      },
+      {
+        "targetNormalizedName": "water",
+        "contexts": ["soup", "simmering", "boiling", "sauce", "general"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "cup",
+          "targetAmount": 1,
+          "targetUnit": "cup",
+          "confidence": "exact",
+          "notes": "Direct 1:1 liquid swap; requires extra seasoning for comparable depth."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Neutral with none of chicken broth's savory richness.",
+        "textureDifference": "Slightly thinner mouthfeel.",
+        "cookingAdjustment": "Season gradually with salt, herbs, or garlic while simmering.",
+        "baseCompatibilityScore": 72
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "honey",
+    "culinaryFunctions": ["sweetener", "moisture", "glaze"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "maple syrup",
+        "contexts": ["general", "baking", "breakfast", "beverage", "dressing", "marinade", "dessert", "topping"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 liquid sweetener swap."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Warm woody maple sweetness instead of floral honey notes.",
+        "textureDifference": "Slightly thinner and more pourable than honey.",
+        "cookingAdjustment": "Works seamlessly in dressings, oats, and beverages; watch browning in baked goods.",
+        "baseCompatibilityScore": 92
+      },
+      {
+        "targetNormalizedName": "brown sugar",
+        "contexts": ["baking", "beverage", "marinade", "sauce", "breakfast"],
+        "excludedContexts": ["dressing", "raw"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Dissolve well in warm liquids or batters; lacks honey's liquid moisture."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Caramel-like molasses sweetness instead of floral honey.",
+        "textureDifference": "Granular dry sweetener rather than thick syrup.",
+        "cookingAdjustment": "Dissolve thoroughly in liquids or marinades before combining.",
+        "baseCompatibilityScore": 74
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "maple syrup",
+    "culinaryFunctions": ["sweetener", "moisture", "topping"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "honey",
+        "contexts": ["general", "baking", "breakfast", "beverage", "dressing", "marinade", "dessert", "topping"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 liquid sweetener swap for non-vegan diets."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Floral sweetness instead of caramelized maple notes.",
+        "textureDifference": "Thicker and stickier than maple syrup.",
+        "cookingAdjustment": "Stir gently in cold dressings or drinks so honey dissolves fully.",
+        "baseCompatibilityScore": 90
+      },
+      {
+        "targetNormalizedName": "brown sugar",
+        "contexts": ["baking", "breakfast", "beverage", "sauce", "marinade"],
+        "excludedContexts": ["topping", "raw"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Dry sugar lacks syrup liquid volume; adjust moisture in delicate baking if needed."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Deep molasses sweetness with less woodsy maple aroma.",
+        "textureDifference": "Dry crystalline texture instead of pourable syrup.",
+        "cookingAdjustment": "Dissolve into warm liquids or batters before serving.",
+        "baseCompatibilityScore": 76
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "sugar",
+    "culinaryFunctions": ["sweetener", "browning"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "brown sugar",
+        "contexts": ["general", "baking", "breakfast", "beverage", "sauce", "marinade", "dessert"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap; pack brown sugar lightly."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Warmer caramel and molasses undertone than plain white sugar.",
+        "textureDifference": "Slightly moister baked texture and darker color.",
+        "cookingAdjustment": "No major timing change needed; baked goods darken slightly faster.",
+        "baseCompatibilityScore": 94
+      },
+      {
+        "targetNormalizedName": "maple syrup",
+        "contexts": ["breakfast", "beverage", "dressing", "marinade", "sauce", "baking"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tbsp",
+          "confidence": "depends_on_recipe",
+          "notes": "Adds liquid to batters; works cleanly in drinks, oats, and dressings."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Adds distinct maple sweetness.",
+        "textureDifference": "Liquid sweetener rather than granulated crystal.",
+        "cookingAdjustment": "In baking, slightly reduce another liquid source if batter becomes loose.",
+        "baseCompatibilityScore": 76
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "brown sugar",
+    "culinaryFunctions": ["sweetener", "moisture", "caramel-note"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "sugar",
+        "contexts": ["general", "baking", "breakfast", "beverage", "sauce", "marinade", "dessert"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "exact",
+          "notes": "Direct 1:1 volume swap for sweetness."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Cleaner sweetness without brown sugar's molasses depth.",
+        "textureDifference": "Slightly crisper and lighter-colored baked results.",
+        "cookingAdjustment": "Watch edges in baking as plain sugar sets slightly firmer.",
+        "baseCompatibilityScore": 90
+      },
+      {
+        "targetNormalizedName": "maple syrup",
+        "contexts": ["breakfast", "beverage", "sauce", "marinade", "baking"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tbsp",
+          "confidence": "depends_on_recipe",
+          "notes": "Good warm caramel substitute in oats and sauces; adds moisture in baking."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Woodsy maple sweetness instead of molasses.",
+        "textureDifference": "Liquid instead of packed moist crystals.",
+        "cookingAdjustment": "In baking, monitor batter consistency due to added liquid.",
+        "baseCompatibilityScore": 78
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "fresh basil",
+    "culinaryFunctions": ["herb", "aromatic", "garnish"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "dried oregano",
+        "contexts": ["sauce", "soup", "roasting", "sauteing", "simmering"],
+        "excludedContexts": ["salad", "garnish", "raw"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Dried herbs are more concentrated than fresh chopped herbs."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Earthier and more peppery than sweet, fragrant basil.",
+        "textureDifference": "Dry flakes rather than tender fresh leaves.",
+        "cookingAdjustment": "Add earlier while simmering so dried oregano rehydrates and releases aroma.",
+        "baseCompatibilityScore": 74
+      },
+      {
+        "targetNormalizedName": "fresh parsley",
+        "contexts": ["salad", "garnish", "sauce", "bowl", "topping"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Matches fresh herb color and brightness."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Cleaner, mildly grassy flavor lacking basil's sweet anise note.",
+        "textureDifference": "Similar tender leafy chop.",
+        "cookingAdjustment": "Add near the end of cooking or as fresh garnish.",
+        "baseCompatibilityScore": 70
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "fresh cilantro",
+    "culinaryFunctions": ["herb", "aromatic", "garnish"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "fresh parsley",
+        "contexts": ["general", "salad", "bowl", "garnish", "curry", "soup", "topping"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Direct 1:1 visual and freshness swap."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Crisp and clean without cilantro's citrusy pungency.",
+        "textureDifference": "Nearly identical fresh leafy garnish texture.",
+        "cookingAdjustment": "Pair with a light squeeze of lime or lemon if citrus brightness is missed.",
+        "baseCompatibilityScore": 84
+      },
+      {
+        "targetNormalizedName": "fresh mint",
+        "contexts": ["salad", "bowl", "garnish", "curry"],
+        "excludedContexts": ["soup"],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Cooling, aromatic sweetness instead of savory cilantro bite.",
+        "textureDifference": "Tender leaves; stronger aroma per leaf.",
+        "cookingAdjustment": "Use sparingly to avoid overpowering the dish.",
+        "baseCompatibilityScore": 64
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "fresh parsley",
+    "culinaryFunctions": ["herb", "aromatic", "garnish"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "fresh cilantro",
+        "contexts": ["general", "salad", "bowl", "garnish", "soup", "topping"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Works well when cilantro's stronger citrusy note suits the cuisine."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Stronger citrus-herb flavor than mild parsley.",
+        "textureDifference": "Identical fresh chopped leaf texture.",
+        "cookingAdjustment": "Add right before serving so flavor stays vibrant.",
+        "baseCompatibilityScore": 80
+      },
+      {
+        "targetNormalizedName": "fresh dill",
+        "contexts": ["salad", "sauce", "soup", "bowl", "garnish"],
+        "excludedContexts": [],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "More distinct sweet-anise, tangy profile than parsley.",
+        "textureDifference": "Lighter feathery fronds.",
+        "cookingAdjustment": "Add sparingly off heat; flavor is stronger than flat-leaf parsley.",
+        "baseCompatibilityScore": 68
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "dried oregano",
+    "culinaryFunctions": ["herb", "aromatic"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "dried thyme",
+        "contexts": ["general", "sauce", "soup", "roasting", "sauteing", "marinade", "simmering"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 1,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Direct 1:1 dried herb swap in savory sauces, soups, and roasts."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Subtler, slightly floral earthiness compared to oregano's bold savoriness.",
+        "textureDifference": "Comparable small dried leaf flakes.",
+        "cookingAdjustment": "Add early enough during simmering to bloom aroma.",
+        "baseCompatibilityScore": 86
+      },
+      {
+        "targetNormalizedName": "fresh basil",
+        "contexts": ["sauce", "salad", "roasting", "soup"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Dried herbs are more concentrated than fresh chopped herbs."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Brighter and sweeter than dried oregano.",
+        "textureDifference": "Soft fresh leaves instead of dried flakes.",
+        "cookingAdjustment": "Stir in near the end of cooking to protect fresh basil aroma.",
+        "baseCompatibilityScore": 72
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "garlic",
+    "culinaryFunctions": ["aromatic", "savory-base"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "garlic powder",
+        "contexts": ["general", "sauce", "soup", "curry", "roasting", "marinade", "dressing", "sauteing"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "piece",
+          "targetAmount": 0.125,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Cross-dimension culinary equivalent; adjust for average clove size."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Milder, sweeter, and more evenly dispersed without sharp raw bite.",
+        "textureDifference": "Fine powder rather than minced pieces.",
+        "cookingAdjustment": "Add with other dry spices or sauces rather than frying alone in hot oil.",
+        "baseCompatibilityScore": 86
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "cinnamon stick",
+    "culinaryFunctions": ["spice", "aromatic"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "ground cinnamon",
+        "contexts": ["general", "curry", "simmering", "soup", "beverage", "dessert", "breakfast"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "piece",
+          "targetAmount": 0.5,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Cross-dimension culinary equivalent; ground spice infuses faster than a whole stick."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "More immediate, intense cinnamon flavor since surface area is higher.",
+        "textureDifference": "Slightly cloudier broth or beverage because powder does not strain out cleanly like a whole stick.",
+        "cookingAdjustment": "Start with slightly less if simmering briefly and adjust to taste.",
+        "baseCompatibilityScore": 86
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "paprika",
+    "culinaryFunctions": ["spice", "color", "mild-heat"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "smoked paprika",
+        "contexts": ["general", "roasting", "sauteing", "soup", "sauce", "marinade", "bowl"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 0.75,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Smoked paprika is stronger in aroma; adjust to taste."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Adds prominent smoky depth not present in sweet paprika.",
+        "textureDifference": "Identical ground spice texture and rich red color.",
+        "cookingAdjustment": "Avoid scorching dry paprika in oil; add off direct high heat.",
+        "baseCompatibilityScore": 88
+      },
+      {
+        "targetNormalizedName": "kashmiri chili powder",
+        "contexts": ["curry", "roasting", "sauteing", "marinade", "soup"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tsp",
+          "targetAmount": 0.5,
+          "targetUnit": "tsp",
+          "confidence": "approximate",
+          "notes": "Kashmiri chili carries mild-to-medium heat; adjust to taste."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Bright red color with noticeably warmer chili heat than sweet paprika.",
+        "textureDifference": "Identical fine spice powder.",
+        "cookingAdjustment": "Taste before adding more to keep heat balanced.",
+        "baseCompatibilityScore": 80
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "yellow onion",
+    "culinaryFunctions": ["aromatic", "savory-base"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "red onion",
+        "contexts": ["general", "sauteing", "roasting", "soup", "curry", "stir-fry", "salad"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "piece",
+          "targetAmount": 1,
+          "targetUnit": "piece",
+          "confidence": "approximate",
+          "notes": "Direct 1:1 count swap assuming comparable bulb sizes."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Slightly sharper raw bite, mellowing nicely once cooked.",
+        "textureDifference": "Nearly identical texture; may tint light sauces faintly purplish.",
+        "cookingAdjustment": "Sauté identically to yellow onion until translucent.",
+        "baseCompatibilityScore": 90
+      },
+      {
+        "targetNormalizedName": "scallions",
+        "contexts": ["stir-fry", "sauteing", "soup", "salad", "garnish", "bowl"],
+        "excludedContexts": ["roasting"],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Milder, fresher onion flavor than caramelized yellow onion.",
+        "textureDifference": "Tender thin slices rather than hearty diced bulb.",
+        "cookingAdjustment": "Use white parts early for gentle sautéing and green tops as garnish; adjust quantity to taste.",
+        "baseCompatibilityScore": 70
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "canned chickpeas",
+    "culinaryFunctions": ["protein", "legume", "bulk"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "canned black beans",
+        "contexts": ["general", "curry", "soup", "salad", "bowl", "side"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "g",
+          "targetAmount": 1,
+          "targetUnit": "g",
+          "confidence": "approximate",
+          "notes": "Direct 1:1 drained weight swap in bowls, salads, and stews."
+        },
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Earthier, darker flavor than nutty chickpeas.",
+        "textureDifference": "Slightly creamier and softer skins.",
+        "cookingAdjustment": "Rinse drained beans well and add late enough to avoid turning mushy.",
+        "baseCompatibilityScore": 84
+      },
+      {
+        "targetNormalizedName": "brown lentils",
+        "contexts": ["soup", "curry", "salad", "bowl", "side"],
+        "excludedContexts": [],
+        "ratio": null,
+        "verifiedAllergens": [],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "Mild earthy peppery flavor.",
+        "textureDifference": "Smaller pieces that hold shape nicely once cooked.",
+        "cookingAdjustment": "Use pre-cooked brown lentils or simmer dry lentils until tender first; dry vs canned weight differs.",
+        "baseCompatibilityScore": 76
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "cornstarch",
+    "culinaryFunctions": ["thickener"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "all-purpose flour",
+        "contexts": ["thickening", "sauce", "soup", "curry", "simmering"],
+        "excludedContexts": ["breading", "frying"],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 2,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Flour has lower thickening power than cornstarch; simmer thoroughly."
+        },
+        "verifiedAllergens": ["gluten"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "dairy-free", "nut-free"],
+        "tasteDifference": "Slightly heavier cereal note if not cooked long enough.",
+        "textureDifference": "Creates a more opaque, velvety finish instead of cornstarch's glossy sheen.",
+        "cookingAdjustment": "Whisk into a smooth slurry or roux and simmer several minutes to remove raw flour taste.",
+        "baseCompatibilityScore": 82
+      }
+    ]
+  },
+  {
+    "sourceNormalizedName": "natural peanut butter",
+    "culinaryFunctions": ["fat", "creamy-base", "spread", "richness"],
+    "substitutes": [
+      {
+        "targetNormalizedName": "tahini",
+        "contexts": ["sauce", "dressing", "spread", "bowl", "dessert"],
+        "excludedContexts": [],
+        "ratio": {
+          "sourceAmount": 1,
+          "sourceUnit": "tbsp",
+          "targetAmount": 1,
+          "targetUnit": "tbsp",
+          "confidence": "approximate",
+          "notes": "Direct 1:1 volume swap in dressings, sauces, and spreads; note tahini contains sesame."
+        },
+        "verifiedAllergens": ["sesame"],
+        "allergenMetadataVerified": true,
+        "compatibleDiets": ["vegan", "vegetarian", "eggetarian", "non-vegetarian", "gluten-free", "dairy-free", "nut-free"],
+        "tasteDifference": "More bitter, savory toasted-sesame flavor than sweet roasted peanuts.",
+        "textureDifference": "Slightly thinner and more pourable than stiff peanut butter.",
+        "cookingAdjustment": "Balance slight bitterness with a splash of sweetener or citrus if making sweet sauces.",
+        "baseCompatibilityScore": 82
+      }
+    ]
+  }
+]

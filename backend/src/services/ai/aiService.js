@@ -1,6 +1,11 @@
+const Ingredient = require("../../models/Ingredient");
 const { aiConfig, AI_LIMITS, AI_SAFETY_NOTICE } = require("../../config/aiConfig");
 const ollamaClient = require("./ollamaClient");
 const { buildKitchenContext } = require("./kitchenContextService");
+const {
+  INGREDIENT_SAFE_SELECT,
+  getIngredientSubstitutions,
+} = require("../ingredientSubstitutionService");
 const {
   buildCookingSystemPrompt,
   buildKitchenSystemPrompt,
@@ -10,6 +15,13 @@ const {
   shouldUseZeroRecommendationFallback,
   buildZeroRecommendationFallbackReply,
 } = require("./recipeGroundingFallback");
+const {
+  isSubstitutionRequest,
+  extractSubstitutionIngredient,
+  buildSubstitutionMetadata,
+  buildDeterministicSubstitutionReply,
+  composeFinalSubstitutionReply,
+} = require("./substitutionFallback");
 
 // Character-based compaction (not exact token counting): preserves newest messages
 // in chronological order and drops oldest messages first when budget is exceeded.
@@ -70,6 +82,9 @@ function createAiService({
   config = aiConfig,
   client = ollamaClient,
   contextLoader = buildKitchenContext,
+  substitutionLoader = getIngredientSubstitutions,
+  ingredientCatalogLoader = () =>
+    Ingredient.find({}, INGREDIENT_SAFE_SELECT).lean(),
   fetchImpl,
 } = {}) {
   async function getStatus() {
@@ -140,8 +155,119 @@ function createAiService({
 
     const useKitchenContext = context?.useKitchenContext !== false;
     const includePantry = context?.includePantry !== false;
+    const includePreferences = context?.includePreferences !== false;
     const includeRecipes = context?.includeRecipes !== false;
+    const expiringSoonDays = context?.expiringSoonDays;
     const startedAt = Date.now();
+
+    // Detect substitution requests before generic recipe fallback so safety-critical
+    // ingredient substitutions always go through deterministic backend filtering.
+    if (isSubstitutionRequest(message)) {
+      if (!userId) {
+        throw new TypeError(
+          "Authenticated userId is required for ingredient substitution requests."
+        );
+      }
+
+      const effectiveIncludePantry = useKitchenContext && includePantry;
+      const effectiveIncludePreferences =
+        useKitchenContext && includePreferences;
+
+      const catalogIngredients = await ingredientCatalogLoader();
+      const resolution = extractSubstitutionIngredient(
+        message,
+        catalogIngredients
+      );
+
+      if (resolution.status !== "resolved") {
+        return {
+          reply: buildDeterministicSubstitutionReply({
+            resolution,
+            result: null,
+            includePantry: effectiveIncludePantry,
+          }),
+          model: null,
+          provider: "pantryai",
+          metadata: {
+            finishReason: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+            durationMs: Math.max(0, Date.now() - startedAt),
+            historyMessagesUsed: 0,
+            contextUsed: null,
+            safetyNotice: config.safetyNotice || AI_SAFETY_NOTICE,
+            generationMode: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+            substitution: buildSubstitutionMetadata(null, {
+              includePantry: effectiveIncludePantry,
+              sourceRecognized: false,
+            }),
+          },
+        };
+      }
+
+      const subResult = await substitutionLoader({
+        userId,
+        ingredientId: resolution.ingredient._id,
+        context: resolution.context,
+        expiringSoonDays,
+        includePantry: effectiveIncludePantry,
+        includePreferences: effectiveIncludePreferences,
+        now,
+      });
+
+      const subMetadata = buildSubstitutionMetadata(subResult, {
+        includePantry: effectiveIncludePantry,
+        sourceRecognized: true,
+      });
+
+      if (
+        !Array.isArray(subResult?.substitutes) ||
+        subResult.substitutes.length === 0
+      ) {
+        return {
+          reply: buildDeterministicSubstitutionReply({
+            resolution,
+            result: subResult,
+            includePantry: effectiveIncludePantry,
+          }),
+          model: null,
+          provider: "pantryai",
+          metadata: {
+            finishReason: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+            durationMs: Math.max(0, Date.now() - startedAt),
+            historyMessagesUsed: 0,
+            contextUsed: null,
+            safetyNotice:
+              subResult?.safetyNotice || config.safetyNotice || AI_SAFETY_NOTICE,
+            generationMode: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+            substitution: subMetadata,
+          },
+        };
+      }
+
+      // Always compose verified substitution responses deterministically from curated,
+      // context-filtered catalog fields so Qwen3 cannot introduce unsupported cooking claims.
+      const composed = composeFinalSubstitutionReply({
+        result: subResult,
+        includePantry: effectiveIncludePantry,
+        llmExplanation: null,
+      });
+
+      return {
+        reply: composed.reply,
+        model: null,
+        provider: "pantryai",
+        metadata: {
+          finishReason: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          historyMessagesUsed: 0,
+          contextUsed: null,
+          safetyNotice:
+            subResult?.safetyNotice || config.safetyNotice || AI_SAFETY_NOTICE,
+          generationMode: GENERATION_MODE.DETERMINISTIC_FALLBACK,
+          substitution: subMetadata,
+        },
+      };
+    }
+
     let systemPrompt;
     let effectiveHistory;
     let safeContextUsed = null;

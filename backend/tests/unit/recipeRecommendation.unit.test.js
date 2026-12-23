@@ -414,4 +414,57 @@ describe("Recipe recommendation unit tests", () => {
     assert.equal(cookableFast.meta.total, 0);
     assert.equal(cookableFast.meta.totalPages, 0);
   });
+
+  it("normalizes allergen aliases and preserves custom allergens unconditionally across recommendations", () => {
+    const potatoId = "6765f1a2b3c4d5e6f7a8b901";
+    const baseIng = [
+      { ingredientId: potatoId, name: "potato", quantity: 200, unit: "g", required: true },
+    ];
+    const candidateRecipes = [
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b921", slug: "tree-nut-dish", name: "Tree Nut Dish", allergens: ["tree-nuts"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b922", slug: "peanut-dish", name: "Peanut Dish", allergens: ["peanuts"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b923", slug: "dairy-dish", name: "Dairy Dish", allergens: ["dairy"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b924", slug: "egg-dish", name: "Egg Dish", allergens: ["eggs"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b925", slug: "gluten-dish", name: "Gluten Dish", allergens: ["gluten"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b926", slug: "shellfish-dish", name: "Shellfish Dish", allergens: ["shellfish"], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b927", slug: "safe-dish", name: "Safe Dish", allergens: [], ingredients: baseIng }),
+      baseRecipe({ _id: "6765f1a2b3c4d5e6f7a8b928", slug: "unnormalized-recipe-tag", name: "Unnormalized Tag Dish", allergens: ["tree nuts"], ingredients: baseIng }),
+    ];
+
+    const preferences = {
+      allergies: ["Tree Nuts", "peanut", "milk", "egg", "wheat", "Shellfish"],
+    };
+
+    const filterInfo = buildRecommendationFilter({ usePreferences: false }, preferences);
+    assert.deepEqual(filterInfo.effectiveAllergens, [
+      "tree-nuts",
+      "peanuts",
+      "dairy",
+      "eggs",
+      "gluten",
+      "shellfish",
+    ]);
+    assert.ok(filterInfo.filter.allergens.$nin.includes("tree-nuts"));
+    assert.ok(filterInfo.filter.allergens.$nin.includes("tree nuts"));
+
+    const ranked = rankRecipesWithContext({
+      candidateRecipes,
+      preferences,
+      pantryItems: [],
+      params: { page: 1, limit: 20, usePreferences: false },
+      now,
+    });
+    assert.deepEqual(
+      ranked.data.map((entry) => entry.recipe.slug),
+      ["safe-dish"]
+    );
+    assert.deepEqual(ranked.meta.effectiveAllergens, [
+      "tree-nuts",
+      "peanuts",
+      "dairy",
+      "eggs",
+      "gluten",
+      "shellfish",
+    ]);
+  });
 });

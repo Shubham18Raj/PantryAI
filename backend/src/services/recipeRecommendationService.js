@@ -2,6 +2,7 @@ const User = require("../models/User");
 const Recipe = require("../models/Recipe");
 const PantryItem = require("../models/PantryItem");
 const { getExpiryStatus } = require("../utils/pantryStatus");
+const { normalizeAllergenList } = require("../utils/allergenNormalization");
 const {
   buildPantryIndex,
   evaluateRecipeAgainstPantryIndex,
@@ -65,13 +66,22 @@ const resolveRecommendationConstraints = (params = {}, preferences = {}) => {
   const safePreferences = preferences || {};
   const usePreferences = safeParams.usePreferences !== false;
 
-  // Hard safety rule: declared user allergies are ALWAYS enforced even when usePreferences=false.
-  // Note: relies strictly on declared recipe allergen metadata (not undeclared cross-contamination).
-  const effectiveAllergens = normalizeTagList([
+  const rawAllergenInputs = [
     ...(Array.isArray(safePreferences.allergies) ? safePreferences.allergies : []),
     ...(Array.isArray(safeParams.excludeAllergens)
       ? safeParams.excludeAllergens
       : []),
+  ];
+
+  // Hard safety rule: declared user allergies are ALWAYS enforced even when usePreferences=false.
+  // Normalize canonical aliases (e.g. "tree nuts" -> "tree-nuts") while preserving custom raw values.
+  // Note: relies strictly on declared recipe allergen metadata (not undeclared cross-contamination).
+  const effectiveAllergens = normalizeAllergenList(rawAllergenInputs) || [];
+  // Keep raw normalized strings alongside canonical tokens for MongoDB $nin defense-in-depth
+  // in case any stored recipe document carries an unnormalized alias string.
+  const allergenQueryValues = normalizeTagList([
+    ...effectiveAllergens,
+    ...rawAllergenInputs,
   ]);
 
   // Intersect saved dietary restrictions with any query diet (never weaken saved restrictions).
@@ -90,6 +100,7 @@ const resolveRecommendationConstraints = (params = {}, preferences = {}) => {
   return {
     usePreferences,
     effectiveAllergens,
+    allergenQueryValues,
     effectiveDiets,
     excludedIngredients,
     cuisine:
@@ -119,7 +130,10 @@ const matchesRecommendationConstraints = (recipe, constraints) => {
   }
 
   if (constraints.effectiveAllergens.length > 0) {
-    const recipeAllergens = new Set(normalizeTagList(recipe.allergens));
+    const recipeAllergens = new Set(
+      normalizeAllergenList(Array.isArray(recipe.allergens) ? recipe.allergens : []) ||
+        []
+    );
     for (const allergen of constraints.effectiveAllergens) {
       if (recipeAllergens.has(allergen)) {
         return false;
@@ -196,7 +210,12 @@ const buildRecommendationFilter = (params, preferences = {}) => {
   const andClauses = [];
 
   if (constraints.effectiveAllergens.length > 0) {
-    filter.allergens = { $nin: constraints.effectiveAllergens };
+    const filterValues =
+      Array.isArray(constraints.allergenQueryValues) &&
+      constraints.allergenQueryValues.length > 0
+        ? constraints.allergenQueryValues
+        : constraints.effectiveAllergens;
+    filter.allergens = { $nin: filterValues };
   }
 
   for (const diet of constraints.effectiveDiets) {
